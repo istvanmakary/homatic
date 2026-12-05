@@ -1,0 +1,409 @@
+import Foundation
+import Network
+import Observation
+
+enum HAError: LocalizedError {
+    case notConnected
+    case authFailed(String)
+    case server(String)
+    case timeout
+    case notHome
+
+    var errorDescription: String? {
+        switch self {
+        case .notConnected: return String(localized: "Not connected")
+        case .authFailed(let m): return String(localized: "Authentication failed: \(m)")
+        case .server(let m): return m
+        case .timeout: return String(localized: "The server is not responding")
+        case .notHome: return String(localized: "The local address is unreachable and no remote address is set")
+        }
+    }
+}
+
+/// Home Assistant WebSocket API client: commands, subscriptions, automatic reconnect,
+/// and local ↔ remote (Nabu Casa) switching when the network changes.
+@Observable
+@MainActor
+final class HAConnection {
+    enum Status: Equatable { case disconnected, connecting, connected, failed(String) }
+    enum Route: Equatable {
+        case local, remote
+        var title: String { self == .local ? String(localized: "Local") : String(localized: "Remote") }
+    }
+
+    private(set) var status: Status = .disconnected
+    private(set) var credentials: Credentials
+    /// Route / base URL of the current (or last) connection.
+    private(set) var route: Route?
+    private(set) var baseURL: URL?
+
+    /// Called after every (re)connect so the store can resubscribe.
+    @ObservationIgnored var onConnected: (() async -> Void)?
+    #if DEBUG
+    /// Offline backend (catalog, fixtures): no socket, every command / subscription is answered locally.
+    @ObservationIgnored var mock: MockBackend?
+    #endif
+
+    @ObservationIgnored private var task: URLSessionWebSocketTask?
+    @ObservationIgnored private var nextID = 1
+    @ObservationIgnored private var pending: [Int: CheckedContinuation<JSON, Error>] = [:]
+    @ObservationIgnored private var subscriptions: [Int: (JSON) -> Void] = [:]
+    @ObservationIgnored private var authContinuation: CheckedContinuation<Void, Error>?
+    @ObservationIgnored private var reconnectDelay: UInt64 = 1
+    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var stopped = true
+    /// Local failed recently (e.g. HA restarting, or the Wi-Fi name was right but the server isn't there) → use remote for a while.
+    @ObservationIgnored private var localFailedAt: Date?
+    @ObservationIgnored private var lastPong = Date.distantPast
+    @ObservationIgnored private var pathMonitor: NWPathMonitor?
+    @ObservationIgnored private var pathSignature: String?
+
+    init(credentials: Credentials) {
+        self.credentials = credentials
+        baseURL = credentials.localURL ?? credentials.remoteURL
+    }
+
+    func start() {
+        #if DEBUG
+        if mock != nil { startMock(); return }
+        #endif
+        startPathMonitor()
+        guard stopped || (task == nil && reconnectTask == nil && status != .connecting) else { return }
+        stopped = false
+        reconnectNow()
+    }
+
+    func stop() {
+        stopped = true
+        reconnectTask?.cancel(); reconnectTask = nil
+        task?.cancel(with: .goingAway, reason: nil)
+        task = nil
+        failAll(HAError.notConnected)
+        status = .disconnected
+        pathMonitor?.cancel(); pathMonitor = nil; pathSignature = nil
+    }
+
+    /// Drops the socket and connects again (pull-to-refresh).
+    func restart() {
+        #if DEBUG
+        if mock != nil { startMock(); return }
+        #endif
+        stopped = false
+        localFailedAt = nil
+        startPathMonitor()
+        reconnectNow()
+    }
+
+    /// New addresses / home networks: saved, then reconnect over the right route.
+    func update(_ c: Credentials) {
+        #if DEBUG
+        if mock != nil { return } // never touch the real saved credentials from an offline session
+        #endif
+        c.save()
+        credentials = c
+        restart()
+    }
+
+    /// App came to the foreground: the socket may have died in the background, or we may have left / arrived home.
+    func appBecameActive() {
+        #if DEBUG
+        if mock != nil { return }
+        #endif
+        guard !stopped else { start(); return }
+        Task {
+            guard status == .connected else { if task == nil || status != .connecting { reconnectNow() }; return }
+            if await pickRoute()?.1 != route { reconnectNow(); return }
+            let sent = Date()
+            sendRaw(withID(["type": "ping"]).1)
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if lastPong < sent, status == .connected { reconnectNow() }
+        }
+    }
+
+    #if DEBUG
+    private func startMock() {
+        stopped = false
+        route = .local
+        baseURL = URL(string: "http://mock.local")
+        status = .connected
+        Task { await onConnected?() }
+    }
+    #endif
+
+    // MARK: - Route selection
+
+    /// Local on a home Wi-Fi (by name, if set and readable); without a readable name, local when it answers like an
+    /// HA server (checked without the token). Cellular, other Wi-Fi, or local failing → remote.
+    private func pickRoute() async -> (URL, Route)? {
+        let c = credentials
+        guard let local = c.localURL else { return c.remoteURL.map { ($0, .remote) } }
+        guard let remote = c.remoteURL else { return (local, .local) }
+        if let p = pathMonitor?.currentPath, p.status == .satisfied,
+           !p.usesInterfaceType(.wifi), !p.usesInterfaceType(.wiredEthernet) { return (remote, .remote) }
+        if let t = localFailedAt, Date().timeIntervalSince(t) < 60 { return (remote, .remote) }
+        if !c.homeSSIDs.isEmpty, let ssid = await WiFi.currentSSID() {
+            return c.homeSSIDs.contains(ssid) ? (local, .local) : (remote, .remote)
+        }
+        return await Self.looksLikeHA(local) ? (local, .local) : (remote, .remote)
+    }
+
+    /// The token only goes to a local address that answers `GET /api/` with 401 – an HA server – within 2.5 s (a cold .local lookup can take ~1.6 s).
+    /// Keeps it off random hosts on other networks, and decides local vs remote fast.
+    static func looksLikeHA(_ base: URL, timeout: TimeInterval = 2.5) async -> Bool {
+        var req = URLRequest(url: base.appendingPathComponent("api/"))
+        req.timeoutInterval = timeout
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = timeout
+        config.timeoutIntervalForResource = timeout
+        config.waitsForConnectivity = false
+        let session = URLSession(configuration: config)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (_, resp) = try? await session.data(for: req), let http = resp as? HTTPURLResponse else { return false }
+        return http.statusCode == 401
+    }
+
+    private func startPathMonitor() {
+        guard pathMonitor == nil else { return }
+        let m = NWPathMonitor()
+        m.pathUpdateHandler = { [weak self] path in
+            Task { @MainActor in self?.pathChanged(path) }
+        }
+        m.start(queue: .main)
+        pathMonitor = m
+    }
+
+    /// Wi-Fi ↔ cellular, another Wi-Fi, network back: re-pick the route right away instead of waiting for the socket to time out.
+    private func pathChanged(_ p: NWPath) {
+        let sig = "\(p.status)|\(p.usesInterfaceType(.wifi))|\(p.usesInterfaceType(.cellular))|\(p.availableInterfaces.map(\.name))"
+        let first = pathSignature == nil
+        guard sig != pathSignature else { return }
+        pathSignature = sig
+        guard !first, !stopped, p.status == .satisfied else { return }
+        localFailedAt = nil
+        Task {
+            await reevaluateRoute()
+            // A fresh Wi-Fi can need a moment before the local server is reachable.
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            await reevaluateRoute()
+        }
+    }
+
+    private func reevaluateRoute() async {
+        guard !stopped else { return }
+        let wanted = await pickRoute()?.1
+        if status != .connected || wanted != route { reconnectNow() }
+    }
+
+    // MARK: - Socket
+
+    private func reconnectNow() {
+        reconnectTask?.cancel(); reconnectTask = nil
+        reconnectDelay = 1
+        Task { await connect() }
+    }
+
+    private func connect() async {
+        guard !stopped else { return }
+        task?.cancel(with: .goingAway, reason: nil); task = nil
+        failAll(HAError.notConnected)
+        status = .connecting
+        guard let (url, r) = await pickRoute() else {
+            status = .failed(HAError.notHome.localizedDescription)
+            return
+        }
+        guard !stopped, task == nil else { return }
+        route = r
+        baseURL = url
+        var req = URLRequest(url: Credentials.websocketURL(url))
+        req.timeoutInterval = r == .local ? 4 : 12
+        let t = URLSession.shared.webSocketTask(with: req)
+        t.maximumMessageSize = 64 * 1024 * 1024
+        task = t
+        nextID = 1
+        t.resume()
+        receiveLoop(t)
+        let timeout = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: (r == .local ? 4 : 12) * 1_000_000_000)
+            guard !Task.isCancelled, let self, self.task === t, self.status != .connected else { return }
+            self.handleDisconnect(HAError.timeout)
+        }
+        do {
+            try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+                authContinuation = c
+            }
+            timeout.cancel()
+            guard task === t else { return }
+            status = .connected
+            reconnectDelay = 1
+            await onConnected?()
+        } catch {
+            timeout.cancel()
+            if task === t { handleDisconnect(error) }
+        }
+    }
+
+    private func receiveLoop(_ t: URLSessionWebSocketTask) {
+        t.receive { [weak self] result in
+            Task { @MainActor in
+                guard let self, self.task === t else { return }
+                switch result {
+                case .success(let msg):
+                    let data: Data?
+                    switch msg {
+                    case .string(let s): data = s.data(using: .utf8)
+                    case .data(let d): data = d
+                    @unknown default: data = nil
+                    }
+                    if let data, let json = try? JSON.from(data: data) {
+                        if case .array(let batch) = json { batch.forEach(self.handle) } else { self.handle(json) }
+                    }
+                    self.receiveLoop(t)
+                case .failure(let error):
+                    self.handleDisconnect(error)
+                }
+            }
+        }
+    }
+
+    private func handle(_ msg: JSON) {
+        switch msg["type"]?.string {
+        case "auth_required":
+            sendRaw(["type": "auth", "access_token": .string(credentials.token)])
+        case "auth_ok":
+            authContinuation?.resume(); authContinuation = nil
+        case "auth_invalid":
+            let m = msg["message"]?.string ?? "invalid token"
+            // Another HA on a "local" address (someone else's network): not our server, go remote.
+            if route == .local, credentials.remoteURL != nil {
+                authContinuation?.resume(throwing: HAError.authFailed(m)); authContinuation = nil
+                return
+            }
+            stopped = true
+            authContinuation?.resume(throwing: HAError.authFailed(m)); authContinuation = nil
+            status = .failed(String(localized: "Authentication failed: \(m)"))
+        case "result":
+            guard let id = msg["id"]?.int, let c = pending.removeValue(forKey: id) else { return }
+            if msg["success"]?.bool == true { c.resume(returning: msg["result"] ?? .null) }
+            else { c.resume(throwing: HAError.server(msg["error"]?["message"]?.string ?? String(localized: "Unknown error"))) }
+        case "event":
+            if let id = msg["id"]?.int, let h = subscriptions[id] { h(msg["event"] ?? .null) }
+        case "pong":
+            lastPong = Date()
+            if let id = msg["id"]?.int { pending.removeValue(forKey: id)?.resume(returning: .null) }
+        default: break
+        }
+    }
+
+    private func failAll(_ error: Error) {
+        pending.values.forEach { $0.resume(throwing: error) }
+        pending.removeAll()
+        subscriptions.removeAll()
+        authContinuation?.resume(throwing: error); authContinuation = nil
+    }
+
+    private func handleDisconnect(_ error: Error) {
+        let wasRoute = route
+        task?.cancel(); task = nil
+        failAll(error)
+        guard !stopped else { return }
+        status = .failed(error.localizedDescription)
+        // Local didn't work: go remote immediately instead of backing off.
+        if wasRoute == .local, credentials.remoteURL != nil {
+            localFailedAt = Date()
+            reconnectNow()
+            return
+        }
+        let delay = reconnectDelay
+        reconnectDelay = min(reconnectDelay * 2, 30)
+        reconnectTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: delay * 1_000_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.reconnectTask = nil
+            await self.connect()
+        }
+    }
+
+    private func sendRaw(_ msg: JSON) {
+        guard let t = task, let d = try? msg.data(), let s = String(data: d, encoding: .utf8) else { return }
+        t.send(.string(s)) { _ in }
+    }
+
+    private func withID(_ msg: JSON) -> (Int, JSON) {
+        let id = nextID; nextID += 1
+        var o = msg.object ?? [:]
+        o["id"] = .number(Double(id))
+        return (id, .object(o))
+    }
+
+    /// Absolute URL for a server-relative path (images), over the current route.
+    func absolute(_ path: String) -> URL? {
+        if path.hasPrefix("http") { return URL(string: path) }
+        guard let baseURL else { return nil }
+        return URL(string: path, relativeTo: baseURL)?.absoluteURL
+    }
+
+    /// Sends a command and returns its `result`.
+    @discardableResult
+    func command(_ msg: JSON) async throws -> JSON {
+        #if DEBUG
+        if let mock { return try await mock.command(msg) }
+        #endif
+        guard status == .connected else { throw HAError.notConnected }
+        let (id, full) = withID(msg)
+        return try await withCheckedThrowingContinuation { c in
+            pending[id] = c
+            sendRaw(full)
+        }
+    }
+
+    /// Subscribes; returns the subscription id (needed to unsubscribe).
+    func subscribe(_ msg: JSON, handler: @escaping (JSON) -> Void) async throws -> Int {
+        #if DEBUG
+        if let mock { return mock.subscribe(msg, handler: handler) }
+        #endif
+        guard status == .connected else { throw HAError.notConnected }
+        let (id, full) = withID(msg)
+        subscriptions[id] = handler
+        do {
+            _ = try await withCheckedThrowingContinuation { (c: CheckedContinuation<JSON, Error>) in
+                pending[id] = c
+                sendRaw(full)
+            }
+        } catch {
+            subscriptions[id] = nil
+            throw error
+        }
+        return id
+    }
+
+    func unsubscribe(_ id: Int) {
+        #if DEBUG
+        if let mock { mock.unsubscribe(id); return }
+        #endif
+        guard subscriptions.removeValue(forKey: id) != nil, status == .connected else { return }
+        Task { try? await command(["type": "unsubscribe_events", "subscription": .number(Double(id))]) }
+    }
+
+    func callService(_ domain: String, _ service: String, entityID: String? = nil, data: [String: JSON] = [:]) async {
+        var msg: [String: JSON] = ["type": "call_service", "domain": .string(domain), "service": .string(service),
+                                   "service_data": .object(data)]
+        if let entityID { msg["target"] = ["entity_id": .string(entityID)] }
+        do { try await command(.object(msg)) } catch { print("call_service \(domain).\(service) failed: \(error)") }
+    }
+
+    /// Service call with `return_response` – returns the service's `response`.
+    func callServiceResponse(_ domain: String, _ service: String, entityID: String? = nil, data: [String: JSON] = [:]) async throws -> JSON {
+        var msg: [String: JSON] = ["type": "call_service", "domain": .string(domain), "service": .string(service),
+                                   "service_data": .object(data), "return_response": true]
+        if let entityID { msg["target"] = ["entity_id": .string(entityID)] }
+        return try await command(.object(msg))["response"] ?? .null
+    }
+
+    /// `media_player/browse_media`; without an id it returns the player's root.
+    func browseMedia(entityID: String, id: String? = nil, type: String? = nil) async throws -> JSON {
+        var msg: [String: JSON] = ["type": "media_player/browse_media", "entity_id": .string(entityID)]
+        if let id { msg["media_content_id"] = .string(id) }
+        if let type { msg["media_content_type"] = .string(type) }
+        return try await command(.object(msg))
+    }
+}

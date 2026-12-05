@@ -1,0 +1,93 @@
+# Otthon – natív iOS kliens (prototípus)
+
+SwiftUI app, ami a HA Lovelace dashboard-configot WebSocketen lekéri, és natívan rajzolja ki (élő állapotok, `subscribe_entities`).
+Külső függőség nincs. iOS 18+, Xcode 27.
+
+## Futtatás
+- **Saját telefon:** nyisd meg a `HANative.xcodeproj`-ot, Signing & Capabilities → Team: a saját Apple ID-d (ingyenes is jó,
+  akkor 7 naponta újra kell telepíteni), majd válaszd ki az iPhone-t és Run.
+- Első indításkor helyi cím, opcionálisan Nabu Casa cím + **hosszú élettartamú token** (HA → Profil → Biztonság). A token a Keychainben marad.
+- **Szimulátor (debug):** `HA_URL`, `HA_TOKEN`, `HA_DASHBOARD` környezeti változókkal is indítható
+  (`SIMCTL_CHILD_*` a `simctl launch`-hoz) – ezeket nem menti el.
+
+## Felépítés
+- **Helyi / távoli:** Profil → Szerver → Címek. Wi-Fin/Etherneten előbb token nélkül megnézi, hogy a helyi cím
+  HA-ként válaszol-e (`GET /api/` → 401, max 2,5 mp); ha igen, oda csatlakozik, különben Nabu Casára. Mobilneten egyből távoli.
+  Hálózatváltáskor (NWPathMonitor) és előtérbe jövéskor újradönt. Ha a helyi cím elutasítja a tokent (idegen HA), távolira vált.
+  SSID-alapú döntés nincs: az „Access WiFi Information” képességet az ingyenes (personal) Apple team nem támogatja.
+- **Csúszkák:** tap a csúszkán → +/- gombok; húzás a csúszkán; hosszan nyomva bárhol a kártyán és jobbra-balra húzva állítja
+  (mozdulat nélkül elengedve: hold_action). Lámpánál tap a csúszkán kívül = toggle.
+- `Core/` – `HAConnection` (WebSocket, auth, parancsok, feliratkozások, újracsatlakozás), `HAStore` (entitások – mindegyik külön
+  `@Observable`, így csak az érintett kártya rajzolódik újra), formázás, MDI → SF Symbol ikonok.
+- `Lovelace/` – akciók (tap/hold/icon_tap, megerősítés, navigate `#hash` → Bubble pop-up), láthatóság (screen / state /
+  numeric_state / and / or), élő Jinja sablonok (`render_template`).
+- `Cards/` – natív kártyák. Kész: tile, heading, markdown, entities, button, glance, gauge, history-graph, statistics-graph,
+  conditional, stackek, grid, picture-entity (kamera), weather-forecast, Bubble Card pop-up (sheet), auto-entities (template filter),
+  mushroom (tile-ként, template, title, chips), mini-media-player, apexcharts (history-graph-ként). Ismeretlen kártya → helyettesítő.
+- Navigáció: alsó sáv max. 5 elemmel – a dashboard-sorrend első 4 (HA oldalsávban látható) eleme
+  + **Profil** (a többi dashboard, kapcsolat, kijelentkezés). Az utoljára nézett dashboard nyílik meg.
+  A sorrend alapból a HA oldalsávé (frontend user data `sidebar`); **Profil → Dashboardok sorrendje** alatt átrendezhető –
+  ez csak az appban tárolódik (UserDefaults `dashboard_order`), a HA-ban nem változik semmi. Új dashboardok a lista végére kerülnek.
+- **Zene** (ha fut a Music Assistant integráció és vannak MA lejátszók): natív dashboard, a MA panel helyén a sorrendben
+  (`navigate` a MA panelre is ezt nyitja). `Core/MusicAssistant.swift`, `Core/MAClient.swift` + `Views/Music/`.
+  - **MA API a HA ingressen át** (`MAClient`): `supervisor/api` → add-on ingress URL + friss ingress session, majd `<ingress>/ws`
+    a session cookie-val – ugyanaz a HA token, új titok nincs; admin HA felhasználó kell. Innen jön a minőség
+    (`provider_mappings[].audio_format` → „FLAC 24/96”, „OGG 320”), az ajánlások (Tidal mixek stb., `music/browse
+    <provider>://recommendations`) és a lejátszók MA-beli elrejtése (`hide_player_in_ui`, entitás ↔ `player_id` a registry `unique_id`-ből).
+    Ha nem elérhető, a HA szolgáltatások mennek (minőség és ajánlások nélkül). Spotify mixek nincsenek: a Spotify API ezeket nem adja ki.
+  - Könyvtár-főoldal: legutóbb játszott albumok / listák, kedvenc listák / albumok / rádiók / előadók, kategóriák lapozó listával
+    (rendezés, csak kedvencek, szűrés) – `music_assistant.get_library`.
+  - Keresés (`music_assistant.search`, 350 ms debounce): típus-chipek, „Csak könyvtár”, típusonként szakaszolt eredmények, legutóbbi keresések.
+  - Lefúrás `media_player/browse_media`-val (MA uri): előadó → albumok + számok, album / lista → számlista
+    (tap a számra = a lista lejátszása attól a számtól, `start_item`).
+  - Elem-menü: Lejátszás most / Következőként / Sor végére / Keverés / Rádió mód (`music_assistant.play_media`) a kiválasztott lejátszón.
+  - Fent a kiválasztott hangszóró (tap → választó). Mini-lejátszó alul; **Most szól** lap (a ténylegesen streamelt minőséggel): folyamatjelző + tekerés, shuffle / repeat, hangerő / némítás, kedvenc
+    (`*_favourite_current_song` gomb), „Lejátszás itt” lejátszóválasztó, Hangszórók (saját hangerő, `media_player.join`/`unjoin`
+    ha mindkettő támogatja), Következik (`music_assistant.get_queue`).
+  - Debug: `HA_MUSIC_QUERY`, `HA_MUSIC_ITEM` (`type|uri|név`), `HA_MUSIC_NOWPLAYING` indítási változók (csak DEBUG build).
+- `Views/` – dashboard (sections 12 oszlopos rács, max_columns, masonry), badge-ek, header, more-info sheet
+  (fény fényerő, klíma cél/mód/preset, select, number, zár, redőny, média; szenzoroknál 24 órás diagram,
+  termosztátnál mért + cél hőmérséklet és fűtési szakaszok 24 órára (`history` attribútumokkal), a numerikus szenzorok kivételével 48 órás napló – `logbook/get_events`, ki/mi csinálta: személy a `person.*` `user_id`-ja
+  alapján, automatizálás / script / ütemező neve, különben „Kézi / eszköz”).
+  - Debug: `HA_MORE_INFO=<entity_id>` indításkor teljes magasságban megnyitja az entitás sheetjét (csak DEBUG build).
+- **Statisztika** (`Views/StatisticsScreen.swift`): a részletekből („Statisztika ›”) és a history-graph / statistics-graph /
+  apexcharts kártyára koppintva (ha a kártyának nincs saját `tap_action`-je). 24 óra / 7 nap / 30 nap / 1 év, periódus léptetés,
+  több entitásnál ki-be kapcsolható chipek, húzással érték-buborék.
+  - Mérés: 24 órán nyers history, felette hosszú távú statisztika (óra / nap / hét) átlag vonallal és min–max sávval.
+  - Számláló (`state_class: total(_increasing)`): `change` oszlopok óránként / naponta / havonta.
+  - Termosztát: mért + cél + fűtés (csak 24 óra / 7 nap – részletes history kell), 7 napnál napi fűtési órák.
+  - Ki/be entitás: idősáv, 7 / 30 napnál napi bekapcsolt idő; összesítő csempék (min / max / átlag / összesen / bekapcsolások).
+  - Debug: `HA_STATS=<id1,id2>|<day|week|month|year>` indításkor ezt nyitja meg (csak DEBUG build).
+
+## Katalógus + screenshot diff (csak DEBUG)
+Szerver nélkül, determinisztikus adatokkal végignézhető minden kártya × állapot, plusz a valós dashboardok pillanatképe.
+- **Mock backend** (`Core/MockBackend.swift`): ha a `HAConnection.mock` be van állítva, nincs socket – a parancsokra /
+  feliratkozásokra helyben válaszol (`subscribe_entities`, `lovelace/config`, history / statistics / logbook generálva vagy
+  rögzítve, `render_template` térképből vagy egyszerű `states()` / `state_attr()` / `is_state()` behelyettesítéssel, különben a
+  nyers sablon). A `call_service` naplózódik és egyszerű állapotváltást küld vissza (toggle, fényerő, zár, redőny, hangerő…),
+  így a kártyák vezérlői a katalógusban is „működnek”.
+- **Esetek** (`Gallery/Stories.swift`): kártyatípusonként, állapot-variánsokkal (be / ki / unavailable / unknown, hosszú név,
+  hiányzó entitás, láthatóság 390 vs 1024 szélességen…). Új eset: egy `Story(...)` sor a megfelelő listába.
+- **Indítás** (szimulátor, `SIMCTL_CHILD_*`, vagy Xcode scheme env):
+  - `HA_GALLERY=1` – katalógus: csoportok → eset sötét + világos módban, állapotváltó, szolgáltatáshívás-napló, config.
+  - `HA_STORY=<id>` – egy eset teljes képernyőn (`HA_SCHEME=light`, `HA_STORY_PAGE=n`); `HA_STORY=list` kiírja az id-ket.
+  - `HA_FIXTURE=<név>` – a **teljes app** (fülek, more-info, statisztika) offline, a pillanatképpel.
+  - `HA_NOW=<ISO idő>` – rögzített „most” (grafikonok, relatív idők); a screenshot script ezt használja.
+- Xcode canvas: `Gallery/Previews.swift` – csoportonként egy `#Preview`.
+- **Valós pillanatkép:** `node scripts/fixture.mjs --name otthon-uj otthon-uj futes-dashboard` → `ios-app/fixtures/<név>.json`
+  (csak olvas a HA-ból: config, hivatkozott állapotok, kiértékelt sablonok, rövid history; token / koordináták nélkül,
+  user_id anonimizálva). A fájl **nincs a bundle-ben**: a DEBUG kód a forrásfából olvassa (szimulátor, preview) – release-be
+  nem kerülhet. Otthoni állapotot tartalmaz, ne oszd meg. A „Dashboard: …” esetek ebből jönnek.
+- **Screenshot diff:** `node scripts/stories.mjs [--device iphone|ipad] [--only <szöveg>] [--no-build]` – Debug build,
+  minden eset sötétben és világosban (dashboardok csak sötétben, oldalanként), rögzített idővel és status barral, majd
+  összevetés: `ios-app/snapshots/<device>/{baseline,current,diff}` → OK / CHANGED / NEW összesítő, a diff képen pirossal
+  a változott pixelek, sárga kerettel a terület. Elfogadás: `node scripts/stories.mjs --accept [id…]`.
+  Képösszevetés: `scripts/imgdiff.swift` (CoreGraphics, csatornánkénti tűréssel).
+- **Minden App Store feltöltés előtt kötelező:** `node scripts/stories.mjs` (iPhone és `--device ipad`) → 0 CHANGED / FAILED.
+  Minden CHANGED képet nézz át a `diff/` mappában; csak a szándékos változásokat fogadd el (`--accept <id…>`), a többit
+  javítsd. A fixture-t ne frissítsd közben (új adat = minden dashboard kép CHANGED, elfedi a valódi hibát): friss
+  pillanatkép (`scripts/fixture.mjs`) külön lépés, utána a `dashboard-*` képek újra-elfogadásával.
+
+## Hiányzik / ötletek
+card_mod CSS (szándékosan nincs), scheduler-card szerkesztő, tile `features`, kamera élőkép (most 10 mp-es állókép),
+offline cache az utolsó állapotról, widgetek / Control Center, push.

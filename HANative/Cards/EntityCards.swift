@@ -1,0 +1,526 @@
+import SwiftUI
+
+/// Tap / hold handling shared by entity cards.
+struct ActionArea: ViewModifier {
+    let config: JSON
+    let entityID: String?
+    var defaultTap = "more-info"
+    @Environment(HAStore.self) private var store
+    @Environment(DashboardContext.self) private var ctx
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .onTapGesture {
+                Actions.perform(config["tap_action"], defaultAction: defaultTap, entityID: entityID, store: store, ctx: ctx,
+                                icon: config["icon"]?.string)
+            }
+            .onLongPressGesture(minimumDuration: 0.45) {
+                Actions.haptic()
+                Actions.perform(config["hold_action"], defaultAction: "more-info", entityID: entityID, store: store, ctx: ctx,
+                                icon: config["icon"]?.string)
+            }
+    }
+}
+
+extension View {
+    func lovelaceActions(_ config: JSON, entityID: String?, defaultTap: String = "more-info") -> some View {
+        modifier(ActionArea(config: config, entityID: entityID, defaultTap: defaultTap))
+    }
+}
+
+struct TileCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+    @Environment(DashboardContext.self) private var ctx
+    /// Drives the first slider feature – also from a hold-and-drag anywhere on the card.
+    @State private var slider = SliderModel()
+    @State private var cardWidth: CGFloat = 1
+    @State private var holdStart: Double?
+    @State private var holdMoved = false
+    @State private var suppressTapUntil = Date.distantPast
+
+    var body: some View {
+        let id = config["entity"]?.string
+        let e = id.map { store.entity($0) }
+        let configColor = config["color"]?.string ?? config["icon_color"]?.string
+        let stateColor = e.flatMap { Format.stateColor($0, config: configColor) }
+        let tint = (e.map(Format.tintsCard) ?? false) ? stateColor : nil
+        let vertical = config["vertical"]?.bool == true || config["layout"]?.string == "vertical"
+        let features = e.map { TileFeatures.list(config, entity: $0) } ?? []
+        let inline = !vertical && config["features_position"]?.string == "inline"
+        let sliderColor = stateColor ?? configColor.flatMap(Format.namedColor) ?? e.flatMap(Format.domainColorWhenOn) ?? Theme.accent
+
+        if features.isEmpty {
+            header(e, id: id, color: stateColor, vertical: vertical)
+                .lovelaceActions(config, entityID: id)
+                .card(padding: 10, interactive: true, tint: tint)
+        } else if let e {
+            Group {
+                if inline {
+                    HStack(spacing: 12) {
+                        header(e, id: id, color: stateColor, vertical: false)
+                        TileFeatureView(feature: features[0], entity: e, color: sliderColor, model: slider).frame(maxWidth: .infinity)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        header(e, id: id, color: stateColor, vertical: vertical)
+                        ForEach(Array(features.enumerated()), id: \.offset) { i, f in
+                            TileFeatureView(feature: f, entity: e, color: sliderColor, model: i == 0 ? slider : nil)
+                        }
+                    }
+                }
+            }
+            .card(padding: 10, interactive: true, tint: tint)
+            .scaleEffect(holdStart != nil ? 0.97 : 1)
+            .animation(.snappy(duration: 0.2), value: holdStart != nil)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = max($0, 1) }
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            // Tap anywhere but the slider: tap_action (lights default to toggle).
+            .onTapGesture {
+                guard Date() > suppressTapUntil else { return }
+                let def = e.domain == "light" ? "toggle" : "more-info"
+                Actions.perform(config["tap_action"], defaultAction: def, entityID: id, store: store, ctx: ctx, icon: config["icon"]?.string)
+            }
+            // Hold, then slide left / right anywhere on the card: adjusts the first slider. Hold without moving: hold_action.
+            .gesture(HoldDragGesture { phase, dx in holdDrag(phase, dx, entity: e, feature: features[0]) })
+        }
+    }
+
+    private func holdDrag(_ phase: GesturePhase, _ dx: CGFloat, entity e: EntityModel, feature: JSON) {
+        guard let spec = SliderSpec(feature) else { return }
+        switch phase {
+        case .began:
+            guard !e.isUnavailable else { return }
+            holdStart = slider.value(spec.read(e))
+            holdMoved = false
+            slider.adjusting = true
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case .changed:
+            guard let start = holdStart else { return }
+            if !holdMoved, abs(dx) < 6 { return }
+            holdMoved = true
+            slider.set(start + dx / cardWidth)
+            if spec.live { slider.sendLive { spec.write(store, e, $0) } }
+        case .ended, .cancelled:
+            guard holdStart != nil else { return }
+            holdStart = nil
+            slider.adjusting = false
+            suppressTapUntil = Date().addingTimeInterval(0.4)
+            if holdMoved {
+                slider.commit { spec.write(store, e, $0) }
+            } else if phase == .ended {
+                Actions.perform(config["hold_action"], defaultAction: "more-info", entityID: e.id, store: store, ctx: ctx,
+                                icon: config["icon"]?.string)
+            }
+        }
+    }
+
+    @ViewBuilder private func header(_ e: EntityModel?, id: String?, color: Color?, vertical: Bool) -> some View {
+        let showIcon = config["icon_type"]?.string != "none" && config["show_icon"]?.bool != false
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            if showIcon {
+                let icon = EntityIcon(symbol: Icons.symbol(mdi: config["icon"]?.string, entity: e), color: color ?? .secondary,
+                                      filled: color != nil)
+                    .opacity(e?.isUnavailable == true ? 0.5 : 1)
+                // A card with its own tap_action (and no icon_tap_action): the icon is just part of the card, so it runs
+                // tap_action with its confirmation – door / gate tiles must never open from an unconfirmed icon tap.
+                if config["icon_tap_action"] == nil, config["tap_action"] != nil {
+                    icon
+                } else {
+                    icon
+                        .contentShape(Circle())
+                        .onTapGesture {
+                            let def = e.map { Actions.isToggleable($0.domain) ? "toggle" : "more-info" } ?? "none"
+                            Actions.perform(config["icon_tap_action"], defaultAction: def, entityID: id, store: store, ctx: ctx,
+                                            icon: config["icon"]?.string)
+                        }
+                }
+            }
+            VStack(alignment: vertical ? .center : .leading, spacing: 1) {
+                Text(config["name"]?.string ?? e?.name ?? "")
+                    .font(Typo.tileName)
+                    .lineLimit(vertical ? 2 : 1)
+                    .multilineTextAlignment(vertical ? .center : .leading)
+                if let v = slider.local, slider.adjusting || slider.steppers {
+                    Text(verbatim: "\(Int((v * 100).rounded())) %")
+                        .font(Typo.tileValue)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                } else if config["hide_state"]?.bool != true, config["secondary_info"]?.string != "none", let e {
+                    Text(secondary(e))
+                        .font(Typo.tileValue)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .contentTransition(.numericText())
+                        .animation(.default, value: e.state)
+                }
+            }
+            if !vertical { Spacer(minLength: 0) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 40)
+    }
+
+    private func secondary(_ e: EntityModel) -> String {
+        let sc = config["state_content"]
+        let keys: [String] = sc?.array?.compactMap(\.string) ?? sc?.string.map { [$0] } ?? []
+        if keys.isEmpty { return Format.tileSecondary(e) }
+        if e.isUnavailable { return Format.stateText(e) }
+        return keys.compactMap { Format.attributeText(e, $0) }.joined(separator: " · ")
+    }
+}
+
+struct ButtonCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        let id = config["entity"]?.string
+        let e = id.map { store.entity($0) }
+        let color = e.flatMap { Format.stateColor($0, config: config["color"]?.string) }
+        VStack(spacing: 6) {
+            if config["show_icon"]?.bool != false {
+                Image(systemName: Icons.symbol(mdi: config["icon"]?.string, entity: e))
+                    .font(.system(size: iconSize))
+                    .frame(height: iconSize)
+                    .foregroundStyle(color ?? .secondary)
+            }
+            if config["show_name"]?.bool != false {
+                Text(config["name"]?.string ?? e?.name ?? "").font(Typo.caption).lineLimit(1)
+            }
+            if config["show_state"]?.bool == true, let e {
+                Text(Format.stateText(e)).font(Typo.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 40)
+        .card(padding: 10, interactive: true, tint: (e.map(Format.tintsCard) ?? false) ? color : nil)
+        .lovelaceActions(config, entityID: id, defaultTap: e.map { Actions.isToggleable($0.domain) ? "toggle" : "more-info" } ?? "none")
+    }
+
+    /// `icon_height` ("40px"), scaled down a bit – SF Symbols fill their box more than MDI icons. Default 26.
+    private var iconSize: CGFloat {
+        guard let s = config["icon_height"]?.string, let px = Double(s.filter { $0.isNumber || $0 == "." }), px > 0 else { return 26 }
+        return min(px * 0.7, 60)
+    }
+}
+
+struct HeadingCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        let subtitle = config["heading_style"]?.string == "subtitle"
+        HStack(spacing: 6) {
+            if let icon = config["icon"]?.string {
+                Image(systemName: Icons.symbol(mdi: icon, entity: nil))
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .foregroundStyle(subtitle ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.accentGradient))
+            }
+            Text(config["heading"]?.string ?? "")
+                .font(subtitle ? Typo.sectionSubtitle : Typo.sectionTitle)
+                .foregroundStyle(subtitle ? .secondary : .primary)
+            if config["tap_action"]?["action"]?.string == "navigate" {
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            ForEach(Array((config["badges"]?.array ?? []).enumerated()), id: \.offset) { _, b in
+                if let id = b["entity"]?.string ?? b.string {
+                    let e = store.entity(id)
+                    HStack(spacing: 3) {
+                        if b["show_icon"]?.bool != false {
+                            Image(systemName: Icons.symbol(mdi: b["icon"]?.string, entity: e)).font(Typo.caption)
+                                .foregroundStyle(Format.badgeColor(e, config: b["color"]?.string) ?? .secondary)
+                        }
+                        if b["show_state"]?.bool != false { Text(Format.stateText(e)).font(Typo.caption) }
+                    }
+                    .foregroundStyle(.secondary)
+                    .lovelaceActions(b, entityID: id)
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 8)
+        .contentShape(Rectangle())
+        .lovelaceActions(config, entityID: nil, defaultTap: "none")
+    }
+}
+
+struct MushroomTitleCard: View {
+    let config: JSON
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let t = config["title"]?.string {
+                TemplateText(t) { Text($0).font(Typo.sectionTitle) }
+            }
+            if let s = config["subtitle"]?.string {
+                TemplateText(s) { Text($0).font(Typo.sectionSubtitle).foregroundStyle(.secondary) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .padding(.top, 6)
+    }
+}
+
+struct MarkdownCard: View {
+    let config: JSON
+    var body: some View {
+        let textOnly = config["text_only"]?.bool == true
+        VStack(alignment: .leading, spacing: 6) {
+            if let t = config["title"]?.string { Text(t).font(Typo.cardTitle) }
+            TemplateText(config["content"]?.string ?? "") { s in
+                Text(markdown(s)).font(Typo.header).lineSpacing(2).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .modifier(OptionalCard(enabled: !textOnly))
+    }
+
+    private func markdown(_ s: String) -> AttributedString {
+        let cleaned = s.replacingOccurrences(of: "<br>", with: "\n").replacingOccurrences(of: "&nbsp;", with: " ")
+        return (try? AttributedString(markdown: cleaned, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(cleaned)
+    }
+}
+
+struct OptionalCard: ViewModifier {
+    let enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled { content.card() } else { content.padding(.horizontal, 4) }
+    }
+}
+
+struct EntitiesCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let t = config["title"]?.string { Text(t).font(Typo.cardTitle).padding(.bottom, 6) }
+            ForEach(Array((config["entities"]?.array ?? []).enumerated()), id: \.offset) { _, row in
+                rowView(row)
+            }
+        }
+        .card()
+    }
+
+    @ViewBuilder private func rowView(_ row: JSON) -> some View {
+        let type = row["type"]?.string
+        if type == "divider" {
+            Divider().padding(.vertical, 4)
+        } else if type == "section" {
+            Text(row["label"]?.string ?? "").font(Typo.caption).foregroundStyle(.secondary).padding(.top, 8)
+        } else if let id = row.string ?? row["entity"]?.string {
+            EntityRow(id: id, config: row.string == nil ? row : ["entity": .string(id)])
+        } else if let t = type, t.hasPrefix("custom:") {
+            Text(t).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct EntityRow: View {
+    let id: String
+    let config: JSON
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        let e = store.entity(id)
+        HStack(spacing: 10) {
+            Image(systemName: Icons.symbol(mdi: config["icon"]?.string, entity: e))
+                .foregroundStyle(Format.stateColor(e) ?? .secondary)
+                .frame(width: 26)
+            Text(config["name"]?.string ?? e.name).font(Typo.rowName).lineLimit(1)
+            Spacer()
+            if ["light", "switch", "input_boolean", "fan", "automation"].contains(e.domain), !e.isUnavailable {
+                Toggle("", isOn: Binding(get: { e.state == "on" }, set: { _ in store.toggle(e) }))
+                    .labelsHidden()
+            } else if let attr = config["attribute"]?.string {
+                Text(Format.attributeText(e, attr) ?? "–").font(Typo.rowValue).foregroundStyle(.secondary)
+            } else {
+                Text(Format.stateText(e)).font(Typo.rowValue).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 6)
+        .lovelaceActions(config, entityID: id)
+    }
+}
+
+struct GlanceCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let t = config["title"]?.string { Text(t).font(Typo.cardTitle) }
+            HStack {
+                ForEach(Array(entityList(config["entities"]).enumerated()), id: \.offset) { _, item in
+                    let e = store.entity(item.0)
+                    VStack(spacing: 4) {
+                        Text(item.1 ?? e.name).font(Typo.caption).lineLimit(1)
+                        Image(systemName: Icons.symbol(mdi: nil, entity: e))
+                            .foregroundStyle(Format.stateColor(e) ?? .secondary)
+                        if config["show_state"]?.bool != false {
+                            Text(Format.stateText(e)).font(Typo.tileValue).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .lovelaceActions(["tap_action": config["tap_action"] ?? .null], entityID: item.0)
+                }
+            }
+        }
+        .card()
+    }
+}
+
+struct GaugeCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        let id = config["entity"]?.string ?? ""
+        let e = store.entity(id)
+        let minV = config["min"]?.double ?? 0
+        let maxV = config["max"]?.double ?? 100
+        let v = e.numericState ?? minV
+        VStack(spacing: 6) {
+            Gauge(value: min(max(v, minV), maxV), in: minV...maxV) {
+                EmptyView()
+            } currentValueLabel: {
+                Text(Format.numberText(v, raw: e.state)).font(Typo.cardTitle.monospacedDigit())
+            }
+            .gaugeStyle(.accessoryCircular)
+            .tint(Gradient(colors: [.green, .yellow, .red]))
+            .scaleEffect(1.3)
+            .frame(height: 70)
+            Text(config["name"]?.string ?? e.name).font(Typo.caption).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .card()
+        .lovelaceActions(config, entityID: id)
+    }
+}
+
+struct WeatherCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        let id = config["entity"]?.string ?? ""
+        let e = store.entity(id)
+        HStack(spacing: 12) {
+            Image(systemName: weatherSymbol(e.state)).symbolRenderingMode(.multicolor).font(.system(size: 34))
+            VStack(alignment: .leading) {
+                Text(Format.humanize(e.state.replacingOccurrences(of: "partlycloudy", with: "partly cloudy"))).font(Typo.cardTitle)
+                Text(config["name"]?.string ?? e.name).font(Typo.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let t = e.attributes["temperature"]?.double {
+                Text(verbatim: "\(Format.numberText(t, raw: e.attributes["temperature"]?.string ?? "")) °C").font(Typo.bigValue)
+            }
+        }
+        .card()
+        .lovelaceActions(config, entityID: id)
+    }
+
+    private func weatherSymbol(_ s: String) -> String {
+        switch s {
+        case "sunny": return "sun.max.fill"
+        case "clear-night": return "moon.stars.fill"
+        case "partlycloudy": return "cloud.sun.fill"
+        case "cloudy": return "cloud.fill"
+        case "rainy", "pouring": return "cloud.rain.fill"
+        case "snowy", "snowy-rainy": return "cloud.snow.fill"
+        case "fog": return "cloud.fog.fill"
+        case "lightning", "lightning-rainy": return "cloud.bolt.rain.fill"
+        case "windy", "windy-variant": return "wind"
+        default: return "cloud.sun.fill"
+        }
+    }
+}
+
+struct PictureEntityCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+    @State private var tick = 0
+
+    var body: some View {
+        let id = config["entity"]?.string ?? config["camera_image"]?.string ?? ""
+        let e = store.entity(id)
+        let contain = config["fit_mode"]?.string == "contain"
+        ZStack(alignment: .bottomLeading) {
+            // The frame keeps the card's ratio; the image keeps its own and is cropped (cover) or letterboxed (contain).
+            Rectangle().fill(.quaternary)
+                .aspectRatio(ratio, contentMode: .fit)
+                .overlay {
+                    if let pic = e.attributes["entity_picture"]?.string, let url = store.connection.absolute(pic + (pic.contains("?") ? "&" : "?") + "t=\(tick)") {
+                        AsyncImage(url: url, transaction: .init(animation: .easeInOut)) { phase in
+                            if let img = phase.image {
+                                if contain { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
+                            }
+                        }
+                    }
+                }
+                .clipped()
+            if config["show_name"]?.bool != false {
+                Text(config["name"]?.string ?? e.name)
+                    .font(Typo.caption)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .glassBackground(Capsule())
+                    .padding(8)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .lovelaceActions(config, entityID: id)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                tick += 1
+            }
+        }
+    }
+
+    /// `aspect_ratio`: "1:1", "16x9", "16:9" or "50%" (height / width) → width / height. Default 16:9.
+    private var ratio: CGFloat {
+        guard let s = config["aspect_ratio"]?.string else { return 16 / 9 }
+        if s.hasSuffix("%"), let p = Double(s.dropLast()), p > 0 { return 100 / p }
+        let n = s.split(whereSeparator: { $0 == ":" || $0 == "x" }).compactMap { Double($0) }
+        if n.count == 2, n[0] > 0, n[1] > 0 { return n[0] / n[1] }
+        return 16 / 9
+    }
+}
+
+struct MediaCard: View {
+    let config: JSON
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        let id = config["entity"]?.string ?? ""
+        let e = store.entity(id)
+        let on = !["off", "unavailable", "unknown", "standby"].contains(e.state)
+        HStack(spacing: 10) {
+            EntityIcon(symbol: Icons.symbol(mdi: config["icon"]?.string, entity: e), color: on ? .purple : .secondary, filled: on)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(config["name"]?.string ?? e.name).font(Typo.tileName).lineLimit(1)
+                Text(subtitle(e)).font(Typo.tileValue).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            if on {
+                Button { store.callService("media_player", "media_play_pause", entityID: id) } label: {
+                    Image(systemName: e.state == "playing" ? "pause.fill" : "play.fill")
+                }
+                .buttonStyle(.bordered).clipShape(Circle())
+            }
+            Button { store.callService("media_player", "toggle", entityID: id) } label: {
+                Image(systemName: "power")
+            }
+            .buttonStyle(.bordered).clipShape(Circle())
+        }
+        .card(padding: 10, interactive: true, tint: on ? .purple : nil)
+        .lovelaceActions(config, entityID: id)
+    }
+
+    private func subtitle(_ e: EntityModel) -> String {
+        let parts = [e.attributes["media_title"]?.string, e.attributes["media_artist"]?.string, e.attributes["source"]?.string].compactMap { $0 }
+        return parts.isEmpty ? Format.stateText(e) : parts.joined(separator: " · ")
+    }
+}

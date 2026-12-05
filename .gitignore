@@ -1,0 +1,8 @@
+xcuserdata/
+build/
+DerivedData/
+*.xcuserstate
+build-device/
+fixtures/
+snapshots/
+.DS_Store

@@ -1,0 +1,71 @@
+#if DEBUG
+import SwiftUI
+
+/// One catalog case: a card (or a whole dashboard view) with one or more entity state sets, rendered offline.
+struct Story: Identifiable {
+    struct Variant: Identifiable {
+        let name: String
+        let states: [String: JSON]
+        var id: String { name }
+    }
+
+    enum Kind {
+        /// `config` is a card; it renders inside a one-card section (same column rules as a dashboard).
+        case card
+        /// `config` is a Lovelace view from a fixture snapshot.
+        case view(fixture: String)
+    }
+
+    let group: String
+    let title: String
+    let config: JSON
+    var variants: [Variant]
+    /// Layout widths (CSS px ≈ pt): screen visibility conditions and section columns follow them.
+    var widths: [CGFloat] = [390]
+    var templates: [String: JSON] = [:]
+    var kind: Kind = .card
+
+    var id: String { Self.slug(group) + "-" + Self.slug(title) }
+
+    /// Screenshot target: one story in one variant ("tile-light@off").
+    func shotID(_ v: Variant) -> String { variants.count > 1 ? "\(id)@\(Self.slug(v.name))" : id }
+
+    /// "Lámpa, hosszú név" → "lampa-hosszu-nev".
+    static func slug(_ s: String) -> String {
+        let folded = s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .init(identifier: "en"))
+        let parts = folded.split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
+        return parts.joined(separator: "-")
+    }
+
+    @MainActor func mock(_ v: Variant) -> MockBackend {
+        switch kind {
+        case .card:
+            return MockBackend(states: v.states, templates: templates)
+        case .view(let fixture):
+            return (try? MockBackend.loadFixture(fixture)).map { MockBackend(fixture: $0) } ?? MockBackend()
+        }
+    }
+}
+
+/// Entity state in the compressed `subscribe_entities` shape; `ago` = seconds since last change.
+func st(_ state: String, _ attrs: [String: JSON] = [:], ago: TimeInterval = 3600) -> JSON {
+    let t = JSON.number((Date.current.timeIntervalSince1970 - ago).rounded())
+    return ["s": .string(state), "a": .object(attrs), "lc": t, "lu": t]
+}
+
+extension Story {
+    /// Single-variant story.
+    init(_ group: String, _ title: String, _ config: JSON, states: [String: JSON], widths: [CGFloat] = [390],
+         templates: [String: JSON] = [:]) {
+        self.init(group: group, title: title, config: config, variants: [Variant(name: "alap", states: states)],
+                  widths: widths, templates: templates)
+    }
+
+    /// One story, several state sets (variant picker in the catalog, one screenshot each).
+    init(_ group: String, _ title: String, _ config: JSON, variants: [(String, [String: JSON])], widths: [CGFloat] = [390],
+         templates: [String: JSON] = [:]) {
+        self.init(group: group, title: title, config: config, variants: variants.map { Variant(name: $0.0, states: $0.1) },
+                  widths: widths, templates: templates)
+    }
+}
+#endif

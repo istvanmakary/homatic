@@ -1,0 +1,2263 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+      "shouldTranslate" : false
+    },
+    "%lld h" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ó"
+          }
+        }
+      }
+    },
+    "%lld tracks in queue" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld track in queue"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tracks in queue"
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld szám a sorban"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld szám a sorban"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "°C" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "°C"
+          }
+        }
+      }
+    },
+    "1 year" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 év"
+          }
+        }
+      }
+    },
+    "7 days" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 nap"
+          }
+        }
+      }
+    },
+    "24 hours" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 óra"
+          }
+        }
+      }
+    },
+    "30 days" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 nap"
+          }
+        }
+      }
+    },
+    "Add current Wi-Fi" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelenlegi Wi-Fi hozzáadása"
+          }
+        }
+      }
+    },
+    "Add to favorites" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kedvencekhez"
+          }
+        }
+      }
+    },
+    "Add to queue" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sor végére"
+          }
+        }
+      }
+    },
+    "Address" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cím"
+          }
+        }
+      }
+    },
+    "Addresses and home Wi-Fi" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Címek és otthoni Wi-Fi"
+          }
+        }
+      }
+    },
+    "Album" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album"
+          }
+        }
+      }
+    },
+    "Albums" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albumok"
+          }
+        }
+      }
+    },
+    "All" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mind"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megjelenés"
+          }
+        }
+      }
+    },
+    "Are you sure?" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biztosan?"
+          }
+        }
+      }
+    },
+    "Artist" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előadó"
+          }
+        }
+      }
+    },
+    "Artists" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előadók"
+          }
+        }
+      }
+    },
+    "Artists, albums, tracks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előadók, albumok, számok"
+          }
+        }
+      }
+    },
+    "Artists, albums, tracks, playlists and radio – in the library and from providers." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előadók, albumok, számok, lejátszási listák és rádiók – a könyvtárban és a szolgáltatóknál."
+          }
+        }
+      }
+    },
+    "At least one address is required" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legalább egy cím kell"
+          }
+        }
+      }
+    },
+    "Attributes" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attribútumok"
+          }
+        }
+      }
+    },
+    "Audiobook" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangoskönyv"
+          }
+        }
+      }
+    },
+    "Audiobooks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangoskönyvek"
+          }
+        }
+      }
+    },
+    "Authentication failed: %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hitelesítés sikertelen: %@"
+          }
+        }
+      }
+    },
+    "Automation" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatizálás"
+          }
+        }
+      }
+    },
+    "Average" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Átlag"
+          }
+        }
+      }
+    },
+    "Away from home, and when the local address doesn't respond." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthonon kívül, és ha a helyi cím nem válaszol."
+          }
+        }
+      }
+    },
+    "Built-in" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beépített"
+          }
+        }
+      }
+    },
+    "Can't be expanded" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem bontható"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mégse"
+          }
+        }
+      }
+    },
+    "Choose a speaker" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válassz hangszórót"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Törlés"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zár"
+          }
+        }
+      }
+    },
+    "Closed" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zárva"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolódás"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolódva"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolódás…"
+          }
+        }
+      }
+    },
+    "Cooling" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hűt"
+          }
+        }
+      }
+    },
+    "Cooling %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hűtés %@"
+          }
+        }
+      }
+    },
+    "Cooling per day" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hűtés naponta"
+          }
+        }
+      }
+    },
+    "Cooling time" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hűtés"
+          }
+        }
+      }
+    },
+    "Couldn't load" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült betölteni"
+          }
+        }
+      }
+    },
+    "Couldn't load the logbook" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A napló nem tölthető be"
+          }
+        }
+      }
+    },
+    "Couldn't read the Wi-Fi name. Are you on Wi-Fi?" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült kiolvasni a Wi-Fi nevét. Wi-Fin vagy?"
+          }
+        }
+      }
+    },
+    "cover.open" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyit"
+          }
+        }
+      }
+    },
+    "Daily average" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napi átlag"
+          }
+        }
+      }
+    },
+    "Daily change" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Változás naponta"
+          }
+        }
+      }
+    },
+    "Dark" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sötét"
+          }
+        }
+      }
+    },
+    "Dashboard order" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dashboardok sorrendje"
+          }
+        }
+      }
+    },
+    "Day" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nap"
+          }
+        }
+      }
+    },
+    "Decrease" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csökkentés"
+          }
+        }
+      }
+    },
+    "Detailed thermostat history only covers a few days – pick 24 hours or 7 days." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A termosztát részletes előzményei csak pár napra vannak meg – válaszd a 24 órát vagy a 7 napot."
+          }
+        }
+      }
+    },
+    "Detected" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Észlelve"
+          }
+        }
+      }
+    },
+    "Disconnected" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs kapcsolat"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kész"
+          }
+        }
+      }
+    },
+    "Dry" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Száraz"
+          }
+        }
+      }
+    },
+    "Empty" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üres"
+          }
+        }
+      }
+    },
+    "End" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vég"
+          }
+        }
+      }
+    },
+    "Entities" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entitások"
+          }
+        }
+      }
+    },
+    "Entity" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entitás"
+          }
+        }
+      }
+    },
+    "Event" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esemény"
+          }
+        }
+      }
+    },
+    "Favorite albums" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kedvenc albumok"
+          }
+        }
+      }
+    },
+    "Favorite artists" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kedvenc előadók"
+          }
+        }
+      }
+    },
+    "Favorite playlists" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kedvenc lejátszási listák"
+          }
+        }
+      }
+    },
+    "Favorite radio" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kedvenc rádiók"
+          }
+        }
+      }
+    },
+    "Favorites only" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csak kedvencek"
+          }
+        }
+      }
+    },
+    "File" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fájl"
+          }
+        }
+      }
+    },
+    "Filter" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szűrés"
+          }
+        }
+      }
+    },
+    "HA → Profile → Security → Long-lived access tokens. The token is stored in the Keychain, only on this device." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HA → Profil → Biztonság → Hosszú élettartamú hozzáférési tokenek. A token a Keychainben tárolódik, és csak ezen a készüléken."
+          }
+        }
+      }
+    },
+    "Heating" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fűt"
+          }
+        }
+      }
+    },
+    "Heating %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fűtés %@"
+          }
+        }
+      }
+    },
+    "Heating per day" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fűtés naponta"
+          }
+        }
+      }
+    },
+    "Heating time" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fűtés"
+          }
+        }
+      }
+    },
+    "History (24 hours)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előzmények (24 óra)"
+          }
+        }
+      }
+    },
+    "History from: %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előzmények ettől: %@"
+          }
+        }
+      }
+    },
+    "Home" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthon"
+          }
+        }
+      }
+    },
+    "Home Wi-Fi" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthoni Wi-Fi"
+          }
+        }
+      }
+    },
+    "Hourly change" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Változás óránként"
+          }
+        }
+      }
+    },
+    "Hours" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Óra"
+          }
+        }
+      }
+    },
+    "Increase" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Növelés"
+          }
+        }
+      }
+    },
+    "Invalid local address" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Érvénytelen helyi cím"
+          }
+        }
+      }
+    },
+    "Invalid MA address" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hibás MA cím"
+          }
+        }
+      }
+    },
+    "Invalid remote address" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Érvénytelen távoli cím"
+          }
+        }
+      }
+    },
+    "Last %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utolsó %@"
+          }
+        }
+      }
+    },
+    "Last changed: %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utolsó változás: %@"
+          }
+        }
+      }
+    },
+    "Library" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Könyvtár"
+          }
+        }
+      }
+    },
+    "Library only" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csak könyvtár"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Világos"
+          }
+        }
+      }
+    },
+    "Line: average · band: min–max" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vonal: átlag · sáv: min–max"
+          }
+        }
+      }
+    },
+    "Local" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helyi"
+          }
+        }
+      }
+    },
+    "Local address" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helyi cím"
+          }
+        }
+      }
+    },
+    "Location access is needed for the Wi-Fi name: Settings → Home → Location → While Using the App." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helyhozzáférés kell a Wi-Fi nevéhez: Beállítások → Otthon → Hely → Az app használata közben."
+          }
+        }
+      }
+    },
+    "Lock" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zárás"
+          }
+        }
+      }
+    },
+    "Locked" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezárva"
+          }
+        }
+      }
+    },
+    "Logbook (48 hours)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napló (48 óra)"
+          }
+        }
+      }
+    },
+    "Long-lived access token" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hosszú élettartamú token"
+          }
+        }
+      }
+    },
+    "Low" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alacsony"
+          }
+        }
+      }
+    },
+    "Manual" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kézi"
+          }
+        }
+      }
+    },
+    "Manual / device" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kézi / eszköz"
+          }
+        }
+      }
+    },
+    "Max" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max"
+          }
+        }
+      }
+    },
+    "Measured" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mért"
+          }
+        }
+      }
+    },
+    "Measured: %@ %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mért: %@ %@"
+          }
+        }
+      }
+    },
+    "Measurements" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mérések"
+          }
+        }
+      }
+    },
+    "Min" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Min"
+          }
+        }
+      }
+    },
+    "Mode" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mód"
+          }
+        }
+      }
+    },
+    "Monthly change" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Változás havonta"
+          }
+        }
+      }
+    },
+    "More dashboards" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "További dashboardok"
+          }
+        }
+      }
+    },
+    "Most played" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legtöbbet játszott"
+          }
+        }
+      }
+    },
+    "Music" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zene"
+          }
+        }
+      }
+    },
+    "Music Assistant is unavailable" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music Assistant nem elérhető"
+          }
+        }
+      }
+    },
+    "Mute" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Némítás"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Név"
+          }
+        }
+      }
+    },
+    "Navigation" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigáció"
+          }
+        }
+      }
+    },
+    "Net export to the grid" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettó visszatáplálás a hálózatba"
+          }
+        }
+      }
+    },
+    "Net import from the grid" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettó vételezés a hálózatból"
+          }
+        }
+      }
+    },
+    "No data" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs adat"
+          }
+        }
+      }
+    },
+    "No data in this period" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs adat ebben az időszakban"
+          }
+        }
+      }
+    },
+    "No events in the last 48 hours" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs esemény az elmúlt 48 órában"
+          }
+        }
+      }
+    },
+    "No grid source in the Energy settings" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs hálózati forrás az Energia beállításokban"
+          }
+        }
+      }
+    },
+    "No MA ingress" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs MA ingress"
+          }
+        }
+      }
+    },
+    "No Music Assistant player" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs Music Assistant lejátszó"
+          }
+        }
+      }
+    },
+    "No player" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs lejátszó"
+          }
+        }
+      }
+    },
+    "No results" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs találat"
+          }
+        }
+      }
+    },
+    "No such pop-up" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs ilyen pop-up"
+          }
+        }
+      }
+    },
+    "Normal" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normál"
+          }
+        }
+      }
+    },
+    "Not connected" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs kapcsolat"
+          }
+        }
+      }
+    },
+    "Nothing playing" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem szól semmi"
+          }
+        }
+      }
+    },
+    "Now" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ki"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be"
+          }
+        }
+      }
+    },
+    "On other Wi-Fi networks and on cellular the remote address is used. iOS only reveals the Wi-Fi name with location access." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más Wi-Fin és mobilneten a távoli címet használja. A Wi-Fi nevét az iOS csak helyhozzáféréssel adja ki."
+          }
+        }
+      }
+    },
+    "On time" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekapcsolva"
+          }
+        }
+      }
+    },
+    "On time per day" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekapcsolva naponta"
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyitva"
+          }
+        }
+      }
+    },
+    "Open · %lld%%" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyitva · %lld%%"
+          }
+        }
+      }
+    },
+    "Option" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opció"
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áttekintés"
+          }
+        }
+      }
+    },
+    "Peak (%@)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csúcs (%@)"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejátszás"
+          }
+        }
+      }
+    },
+    "Play next" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Következőként"
+          }
+        }
+      }
+    },
+    "Play now" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejátszás most"
+          }
+        }
+      }
+    },
+    "Play on" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejátszás itt"
+          }
+        }
+      }
+    },
+    "Player: %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejátszó: %@"
+          }
+        }
+      }
+    },
+    "Playlist" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista"
+          }
+        }
+      }
+    },
+    "Playlists" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejátszási listák"
+          }
+        }
+      }
+    },
+    "Podcast" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podcast"
+          }
+        }
+      }
+    },
+    "Podcasts" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podcastok"
+          }
+        }
+      }
+    },
+    "Preset" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset"
+          }
+        }
+      }
+    },
+    "Problem" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probléma"
+          }
+        }
+      }
+    },
+    "Profile" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil"
+          }
+        }
+      }
+    },
+    "Quality: %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minőség: %@"
+          }
+        }
+      }
+    },
+    "Radio" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rádió"
+          }
+        }
+      }
+    },
+    "Radio mode" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rádió mód"
+          }
+        }
+      }
+    },
+    "Range" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Időtartam"
+          }
+        }
+      }
+    },
+    "Recent playlists" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legutóbbi lejátszási listák"
+          }
+        }
+      }
+    },
+    "Recent searches" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legutóbbi keresések"
+          }
+        }
+      }
+    },
+    "Recently added" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legutóbb hozzáadott"
+          }
+        }
+      }
+    },
+    "Recently played" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legutóbb játszott"
+          }
+        }
+      }
+    },
+    "Recently played albums" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legutóbb játszott albumok"
+          }
+        }
+      }
+    },
+    "Remote" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Távoli"
+          }
+        }
+      }
+    },
+    "Remote address (Nabu Casa, optional)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Távoli cím (Nabu Casa, nem kötelező)"
+          }
+        }
+      }
+    },
+    "Remote address (Nabu Casa)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Távoli cím (Nabu Casa)"
+          }
+        }
+      }
+    },
+    "Reset to HA order" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszaállítás a HA sorrendre"
+          }
+        }
+      }
+    },
+    "Run" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Futtatás"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentés"
+          }
+        }
+      }
+    },
+    "Scheduler" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütemező"
+          }
+        }
+      }
+    },
+    "Script" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script"
+          }
+        }
+      }
+    },
+    "Search music" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keress zenét"
+          }
+        }
+      }
+    },
+    "See all" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Összes"
+          }
+        }
+      }
+    },
+    "Selection" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kijelölés"
+          }
+        }
+      }
+    },
+    "Series" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sor"
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerver"
+          }
+        }
+      }
+    },
+    "Server settings" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerver beállítások"
+          }
+        }
+      }
+    },
+    "Show more" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Továbbiak"
+          }
+        }
+      }
+    },
+    "Shuffle" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keverés"
+          }
+        }
+      }
+    },
+    "Sign out" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kijelentkezés"
+          }
+        }
+      }
+    },
+    "Sort by" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendezés"
+          }
+        }
+      }
+    },
+    "Speakers" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangszórók"
+          }
+        }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kezdet"
+          }
+        }
+      }
+    },
+    "state.clear" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clear"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs észlelés"
+          }
+        }
+      }
+    },
+    "Statistics" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statisztika"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Állapot"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Állj"
+          }
+        }
+      }
+    },
+    "Summary" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Összesítés"
+          }
+        }
+      }
+    },
+    "System" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendszer"
+          }
+        }
+      }
+    },
+    "Tab bar" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alsó sáv"
+          }
+        }
+      }
+    },
+    "Target" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cél"
+          }
+        }
+      }
+    },
+    "Target: %@ %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cél: %@ %@"
+          }
+        }
+      }
+    },
+    "Temperature and heating" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hőmérséklet és fűtés"
+          }
+        }
+      }
+    },
+    "The first %lld dashboards (shown in the HA sidebar) go to the tab bar, the rest under Profile. The order is stored only on this device; nothing changes in HA." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az első %lld (HA oldalsávban látható) dashboard kerül az alsó sávba, a többi a Profil alá. A sorrend csak ezen a készüléken tárolódik, a HA-ban nem változik semmi."
+          }
+        }
+      }
+    },
+    "The local address is unreachable and no remote address is set" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A helyi cím nem elérhető, és nincs távoli cím megadva"
+          }
+        }
+      }
+    },
+    "The Music Assistant library is unavailable." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Music Assistant könyvtár nem érhető el."
+          }
+        }
+      }
+    },
+    "The remote address must use https" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A távoli címnek https-nek kell lennie"
+          }
+        }
+      }
+    },
+    "The server is not responding" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szerver nem válaszol"
+          }
+        }
+      }
+    },
+    "This card isn't implemented natively yet" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a kártya még nincs natívan megvalósítva"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idő"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma"
+          }
+        }
+      }
+    },
+    "Token" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token"
+          }
+        }
+      }
+    },
+    "Total" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Összesen"
+          }
+        }
+      }
+    },
+    "Track" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szám"
+          }
+        }
+      }
+    },
+    "Tracks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Számok"
+          }
+        }
+      }
+    },
+    "Turn-ons" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekapcsolás"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem elérhető"
+          }
+        }
+      }
+    },
+    "Under Profile" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil alatt"
+          }
+        }
+      }
+    },
+    "Under Profile · hidden" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil alatt · rejtett"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ismeretlen"
+          }
+        }
+      }
+    },
+    "Unknown error" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ismeretlen hiba"
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyitás"
+          }
+        }
+      }
+    },
+    "Unlocked" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinyitva"
+          }
+        }
+      }
+    },
+    "Unmute" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Némítás ki"
+          }
+        }
+      }
+    },
+    "Up next" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Következik"
+          }
+        }
+      }
+    },
+    "Used on the home Wi-Fi. If no home Wi-Fi is set, it is tried first on any Wi-Fi, but the token is only sent here if the address answers as Home Assistant." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az otthoni Wi-Fin ezt használja. Ha nincs otthoni Wi-Fi megadva, Wi-Fin ezt próbálja először, de a tokent csak akkor küldi ide, ha a cím Home Assistantként válaszol."
+          }
+        }
+      }
+    },
+    "User" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felhasználó"
+          }
+        }
+      }
+    },
+    "Value" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Érték"
+          }
+        }
+      }
+    },
+    "View %lld" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nézet %lld"
+          }
+        }
+      }
+    },
+    "Wet" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedves"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igen"
+          }
+        }
+      }
+    },
+    "Yesterday" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tegnap"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
