@@ -162,43 +162,84 @@ struct HistoryChart: View {
 /// State timeline: one row of coloured spans per entity. Names sit in their own column (not the y axis),
 /// so long names truncate instead of sliding onto the bars.
 struct TimelineChart: View {
-    struct Span: Identifiable { let id = UUID(); let row: String; let start: Date; let end: Date; let color: Color }
+    struct Span: Identifiable {
+        let id = UUID(); let row: String; let start: Date; let end: Date; let color: Color
+        var state = ""
+    }
 
     let rows: [(id: String, label: String)]
     let spans: [Span]
     let start: Date
     let end: Date
+    /// Tap / drag → the states at that time under the chart (the plot is too short for a bubble).
+    var selection: Binding<Date?>? = nil
+    var zoom: Binding<ChartZoom>? = nil
+    var maxZoom = 1.0
 
     /// Row height; the label column uses the same, so names line up with their bars.
     static let rowHeight: CGFloat = 28
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if rows.count == 1 {
+                chart
+            } else {
+                LabelColumnLayout {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(rows, id: \.id) { row in
+                            Text(row.label)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .frame(maxWidth: .infinity, minHeight: Self.rowHeight, maxHeight: Self.rowHeight, alignment: .leading)
+                        }
+                    }
+                    chart
+                }
+            }
+            if let d = selection?.wrappedValue, d >= start, d <= end { detail(d) }
+        }
+    }
+
+    private var chart: some View {
         // Rows are keyed by entity id: two entities may share a name.
         let ids = rows.map(\.id)
-        let chart = Chart(spans) { s in
-            BarMark(xStart: .value("Start", s.start), xEnd: .value("End", s.end), y: .value("Series", s.row), height: .fixed(18))
-                .foregroundStyle(s.color)
+        let visible = zoom?.wrappedValue.window(start: start, end: end) ?? (start, end)
+        let chart = Chart {
+            ForEach(spans) { s in
+                BarMark(xStart: .value("Start", s.start), xEnd: .value("End", s.end), y: .value("Series", s.row), height: .fixed(18))
+                    .foregroundStyle(s.color)
+            }
+            if let d = selection?.wrappedValue {
+                RuleMark(x: .value("Selection", d)).foregroundStyle(.secondary)
+            }
         }
         .chartXScale(domain: start...end)
         .chartYScale(domain: ids)
         .chartYAxis(.hidden)
-        .chartXAxis { timeAxis(start: start, end: end) }
+        .chartXAxis { timeAxis(start: visible.0, end: visible.1) }
         .chartPlotStyle { $0.frame(height: CGFloat(ids.count) * Self.rowHeight) }
-        if rows.count == 1 {
-            chart
-        } else {
-            LabelColumnLayout {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(rows, id: \.id) { row in
-                        Text(row.label)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: .infinity, minHeight: Self.rowHeight, maxHeight: Self.rowHeight, alignment: .leading)
+        .zoomableTimeAxis(zoom, start: start, end: end, maxScale: maxZoom)
+        return Group { if let selection { chart.chartXSelection(value: selection) } else { chart } }
+    }
+
+    /// "14:20 · Lámpa: On · 1h 20m (13:05–14:25)" per row.
+    private func detail(_ d: Date) -> some View {
+        let span = end.timeIntervalSince(start)
+        let time: Date.FormatStyle = span > 36 * 3600 ? .dateTime.month(.abbreviated).day().hour().minute() : .dateTime.hour().minute()
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(d.formatted(time)).font(.caption2).foregroundStyle(.secondary)
+            ForEach(rows, id: \.id) { row in
+                if let s = spans.first(where: { $0.row == row.id && $0.start <= d && d < $0.end }) {
+                    HStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 2).fill(s.color).frame(width: 10, height: 10)
+                        Text(rows.count > 1 ? "\(row.label): \(s.state)" : s.state).font(.caption.weight(.semibold))
+                        Text(verbatim: "\(durationText(s.end.timeIntervalSince(s.start))) (\(s.start.formatted(time))–\(s.end.formatted(time)))")
+                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
+                    .lineLimit(1)
                 }
-                chart
             }
         }
     }
@@ -208,7 +249,7 @@ struct TimelineChart: View {
         pts.enumerated().compactMap { i, p in
             let s = max(p.0, start), en = min(i + 1 < pts.count ? pts[i + 1].0 : end, end)
             guard en > s else { return nil }
-            return Span(row: e.id, start: s, end: en, color: color(e, state: p.1))
+            return Span(row: e.id, start: s, end: en, color: color(e, state: p.1), state: Format.stateText(e, state: p.1))
         }
     }
 
@@ -293,8 +334,11 @@ struct ClimateChart: View {
     let end: Date
     var unit = "°C"
     var selection: Binding<Date?>? = nil
+    var zoom: Binding<ChartZoom>? = nil
+    var maxZoom = 1.0
 
     var body: some View {
+        let visible = zoom?.wrappedValue.window(start: start, end: end) ?? (start, end)
         let chart = Chart {
             ForEach(series.active) { a in
                 RectangleMark(xStart: .value("Start", a.start), xEnd: .value("End", a.end))
@@ -316,7 +360,7 @@ struct ClimateChart: View {
                 let v = series.values(at: d)
                 RuleMark(x: .value("Selection", d))
                     .foregroundStyle(.secondary)
-                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    .annotation(position: .top, overflowResolution: selectionOverflow) {
                         SelectionBubble(date: d, span: end.timeIntervalSince(start), lines: [
                             v.measured.map { (HAColor.blue, String(localized: "Measured: \(Format.numberText($0, raw: String($0))) \(unit)")) },
                             v.target.map { (HAColor.deepOrange, String(localized: "Target: \(Format.numberText($0, raw: String($0))) \(unit)")) },
@@ -326,9 +370,10 @@ struct ClimateChart: View {
             }
         }
         .chartXScale(domain: start...end)
-        .chartXAxis { timeAxis(start: start, end: end) }
+        .chartXAxis { timeAxis(start: visible.0, end: visible.1) }
         .chartYScale(domain: .automatic(includesZero: false))
         .frame(height: 190)
+        .zoomableTimeAxis(zoom, start: start, end: end, maxScale: maxZoom)
         if let selection { chart.chartXSelection(value: selection) } else { chart }
     }
 }
@@ -374,11 +419,18 @@ func durationText(_ seconds: Double) -> String {
 struct SelectionBubble: View {
     let date: Date
     let span: TimeInterval
+    /// Daily bars: the day, no time.
+    var dayOnly = false
     let lines: [(Color, String)]
+
+    private var format: Date.FormatStyle {
+        if dayOnly { return .dateTime.weekday(.abbreviated).month(.abbreviated).day() }
+        return span > 36 * 3600 ? .dateTime.month(.abbreviated).day().hour().minute() : .dateTime.hour().minute()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(date.formatted(span > 36 * 3600 ? .dateTime.month(.abbreviated).day().hour().minute() : .dateTime.hour().minute()))
+            Text(date.formatted(format))
                 .font(.caption2).foregroundStyle(.secondary)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
                 HStack(spacing: 4) {
@@ -389,6 +441,68 @@ struct SelectionBubble: View {
         }
         .padding(.horizontal, 8).padding(.vertical, 5)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .fixedSize()
+    }
+}
+
+/// Where a selection bubble may go: kept inside the chart's own frame, so the list row never clips it.
+let selectionOverflow = AnnotationOverflowResolution(x: .fit(to: .chart), y: .fit(to: .chart))
+
+/// Zoom on a time axis: `scale`× magnified, the visible window starting at `origin`. Shared by the charts of a screen.
+struct ChartZoom: Equatable {
+    var scale = 1.0
+    var origin: Date?
+
+    var isZoomed: Bool { scale > 1.01 }
+
+    /// The visible part of start…end.
+    func window(start: Date, end: Date) -> (Date, Date) {
+        let length = end.timeIntervalSince(start) / scale
+        let s = min(max(origin ?? start, start), end.addingTimeInterval(-length))
+        return (s, s.addingTimeInterval(length))
+    }
+}
+
+extension View {
+    /// Pinch to zoom the x axis (up to `maxScale`), then scroll sideways. Nil binding: no zoom.
+    func zoomableTimeAxis(_ zoom: Binding<ChartZoom>?, start: Date, end: Date, maxScale: Double) -> some View {
+        modifier(ZoomableTimeAxis(zoom: zoom, start: start, end: end, maxScale: maxScale))
+    }
+}
+
+private struct ZoomableTimeAxis: ViewModifier {
+    let zoom: Binding<ChartZoom>?
+    let start: Date
+    let end: Date
+    let maxScale: Double
+    @State private var pinchBase: Double?
+
+    func body(content: Content) -> some View {
+        if let zoom {
+            let span = end.timeIntervalSince(start)
+            content
+                .chartScrollableAxes(zoom.wrappedValue.isZoomed ? .horizontal : [])
+                .chartXVisibleDomain(length: span / zoom.wrappedValue.scale)
+                .chartScrollPosition(x: Binding(get: { zoom.wrappedValue.window(start: start, end: end).0 },
+                                                set: { zoom.wrappedValue.origin = $0 }))
+                .simultaneousGesture(MagnifyGesture()
+                    .onChanged { v in
+                        if pinchBase == nil { pinchBase = zoom.wrappedValue.scale }
+                        zoom.wrappedValue = rescaled(zoom.wrappedValue, to: (pinchBase ?? 1) * v.magnification, span: span)
+                    }
+                    .onEnded { _ in pinchBase = nil })
+        } else {
+            content
+        }
+    }
+
+    /// New scale around the centre of the current window.
+    private func rescaled(_ z: ChartZoom, to s: Double, span: TimeInterval) -> ChartZoom {
+        let scale = min(max(s, 1), maxScale)
+        let (a, b) = z.window(start: start, end: end)
+        let centre = a.addingTimeInterval(b.timeIntervalSince(a) / 2)
+        let length = span / scale
+        return ChartZoom(scale: scale, origin: centre.addingTimeInterval(-length / 2))
     }
 }
 

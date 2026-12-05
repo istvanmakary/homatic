@@ -72,7 +72,7 @@ struct ServerSettingsView: View {
     private func save() {
         error = nil
         let c: Credentials
-        do { c = try ServerAddress.validate(local: local, remote: remote, token: store.credentials.token, ssids: ssids) }
+        do { c = try ServerAddress.validate(local: local, remote: remote, auth: store.credentials.auth, ssids: ssids) }
         catch { self.error = error.localizedDescription; return }
         if c != store.credentials { store.connection.update(c) }
         dismiss()
@@ -94,7 +94,7 @@ enum ServerAddress {
         var errorDescription: String? { message }
     }
 
-    static func validate(local: String, remote: String, token: String, ssids: [String] = []) throws -> Credentials {
+    static func validate(local: String, remote: String, auth: Credentials.Auth, ssids: [String] = []) throws -> Credentials {
         let l = local.trimmingCharacters(in: .whitespaces), r = remote.trimmingCharacters(in: .whitespaces)
         let lu = Credentials.normalize(l, defaultScheme: "http")
         let ru = Credentials.normalize(r, defaultScheme: "https")
@@ -102,6 +102,6 @@ enum ServerAddress {
         if !r.isEmpty, ru == nil { throw Invalid(message: String(localized: "Invalid remote address")) }
         if let ru, ru.scheme != "https" { throw Invalid(message: String(localized: "The remote address must use https")) }
         if lu == nil, ru == nil { throw Invalid(message: String(localized: "At least one address is required")) }
-        return Credentials(localURL: lu, remoteURL: ru, homeSSIDs: ssids, token: token)
+        return Credentials(localURL: lu, remoteURL: ru, homeSSIDs: ssids, auth: auth)
     }
 }

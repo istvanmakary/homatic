@@ -8,16 +8,11 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Home"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otthon"
+            "value" : "Homatic"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "CFBundleName" : {
       "comment" : "Bundle name",

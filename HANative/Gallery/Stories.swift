@@ -216,6 +216,27 @@ enum Stories {
               states: [:]),
         Story("Kártyák", "Markdown text_only", ["type": "markdown", "text_only": true, "content": "Csak szöveg, keret nélkül."],
               states: [:]),
+        // Like the heating dashboard's #komfort pop-up: table with alignments, bold cells, <small> footnote.
+        Story("Kártyák", "Markdown táblázat", ["type": "markdown", "content": .string("""
+            | Szoba | Cél °C | Most °C | Hiány | % | Súly |
+            |:--|--:|--:|--:|--:|--:|
+            | Nappali | 21.5 | 21.6 | – | 100 | 30 |
+            | Háló | 20 | 19.4 | 0.6 | **40** | 15 |
+            | Vendég | – | – | ki | – | 10 |
+            **Komfort: 87 %** · súlyozott hiány: 0.12 °C → fűtés: **Low**
+
+            <small>Szobánként 100 %, ha eléri a célt, 0 %, ha ≥ 1 °C-kal elmarad; súly = szobaméret. HMV (`climate.hmv`, súly 20).</small>
+            """)], states: [:]),
+        Story("Kártyák", "Markdown blokkok", ["type": "markdown", "content": .string("""
+            ## Címsor
+            Első sor<br>második sor, *dőlt* és <b>félkövér</b>
+            - lista elem
+            - második elem
+            > idézet
+            ---
+            <small>apró betű
+            két sorban</small>
+            """)], states: [:]),
         Story("Kártyák", "Weather", ["type": "weather-forecast", "entity": "weather.otthon"],
               variants: [("felhős", ["weather.otthon": weather]),
                          ("eső", ["weather.otthon": st("rainy", ["friendly_name": "Otthon", "temperature": 3])]),

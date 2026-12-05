@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 @main
@@ -38,8 +39,8 @@ struct HANativeApp: App {
 
     @ViewBuilder private var app: some View {
         if let credentials {
-            RootView(credentials: credentials) { self.credentials = nil }
-                .id(credentials.token.suffix(6))
+            RootView(credentials: credentials, onSignIn: { self.credentials = $0 }) { self.credentials = nil }
+                .id(credentials.auth.id)
         } else {
             SetupView { self.credentials = $0 }
         }
@@ -67,7 +68,30 @@ enum Appearance: String, CaseIterable, Identifiable {
     }
 }
 
+/// App language: the OS language by default, or a fixed one. iOS picks the language when the app starts
+/// (`AppleLanguages`), so a change shows after a restart.
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system = "", en, hu
+    static let key = "app_language"
+    /// The choice the running app was started with.
+    static let atLaunch = AppLanguage(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .system
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: return String(localized: "System")
+        case .en: return "English"
+        case .hu: return "Magyar"
+        }
+    }
+
+    static func apply(_ raw: String) {
+        if raw.isEmpty { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
+        else { UserDefaults.standard.set([raw], forKey: "AppleLanguages") }
+    }
+}
+
 struct RootView: View {
+    var onSignIn: (Credentials) -> Void = { _ in }
     let onSignOut: () -> Void
     @State private var store: HAStore
     @State private var tab = ""
@@ -83,8 +107,9 @@ struct RootView: View {
     static let maxDashboardTabs = 4
     static let profileTab = "_profil"
 
-    init(credentials: Credentials, onSignOut: @escaping () -> Void) {
+    init(credentials: Credentials, onSignIn: @escaping (Credentials) -> Void, onSignOut: @escaping () -> Void) {
         _store = State(initialValue: HAStore(credentials: credentials))
+        self.onSignIn = onSignIn
         self.onSignOut = onSignOut
     }
 
@@ -106,7 +131,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if store.dashboards.isEmpty {
+            if store.connection.needsLogin {
+                ReloginView(credentials: store.credentials, onSignIn: onSignIn, onSignOut: signOut)
+            } else if store.dashboards.isEmpty {
                 VStack(spacing: 12) {
                     ProgressView()
                     Text(statusText).font(.footnote).foregroundStyle(.secondary)
@@ -201,7 +228,8 @@ struct RootView: View {
         #if DEBUG
         if store.connection.mock != nil { return } // offline run: keep the real saved credentials
         #endif
-        store.connection.stop()
+        let connection = store.connection
+        Task { await connection.signOut() } // stops now, revokes the refresh token in the background
         Credentials.clear()
         onSignOut()
     }
@@ -227,6 +255,7 @@ struct ProfileView: View {
     let onSignOut: () -> Void
     @Environment(HAStore.self) private var store
     @AppStorage(Appearance.key) private var appearance = Appearance.dark.rawValue
+    @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
 
     var body: some View {
         List {
@@ -245,6 +274,16 @@ struct ProfileView: View {
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
+            }
+            Section {
+                Picker("Language", selection: $language) {
+                    ForEach(AppLanguage.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .onChange(of: language) { _, l in AppLanguage.apply(l) }
+            } footer: {
+                if language != AppLanguage.atLaunch.rawValue {
+                    Text("The new language takes effect after the app is restarted.")
+                }
             }
             Section("Server") {
                 LabeledContent("Status", value: statusText)
@@ -278,9 +317,12 @@ struct ProfileView: View {
 
 struct SetupView: View {
     let onDone: (Credentials) -> Void
+    @Environment(\.webAuthenticationSession) private var webAuth
     @State private var local = "http://homeassistant.local:8123"
     @State private var remote = ""
     @State private var token = ""
+    @State private var showToken = false
+    @State private var signingIn = false
     @State private var testing = false
     @State private var error: String?
 
@@ -293,21 +335,45 @@ struct SetupView: View {
                 Section {
                     URLField(placeholder: "https://….ui.nabu.casa", text: $remote)
                 } header: { Text("Remote address (Nabu Casa, optional)") }
-                Section {
-                    SecureField("Long-lived access token", text: $token)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                } header: { Text("Token") } footer: {
-                    Text("HA → Profile → Security → Long-lived access tokens. The token is stored in the Keychain, only on this device.")
-                }
                 if let error { Section { Text(error).foregroundStyle(.red) } }
                 Section {
-                    Button { Task { await test() } } label: {
-                        if testing { ProgressView() } else { Text("Connect") }
+                    Button { Task { await signIn() } } label: {
+                        HStack {
+                            Text("Sign in").fontWeight(.semibold)
+                            if signingIn { Spacer(); ProgressView() }
+                        }
                     }
-                    .disabled(token.isEmpty || testing)
+                    .disabled(signingIn || testing)
+                } footer: {
+                    Text("Sign in on your Home Assistant's own page (password, two-step code). Over the remote address if set, otherwise the local one.")
+                }
+                Section {
+                    DisclosureGroup("Use a token instead", isExpanded: $showToken) {
+                        SecureField("Long-lived access token", text: $token)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Button { Task { await test() } } label: {
+                            if testing { ProgressView() } else { Text("Connect") }
+                        }
+                        .disabled(token.isEmpty || testing || signingIn)
+                    }
+                } footer: {
+                    if showToken {
+                        Text("HA → Profile → Security → Long-lived access tokens. The token is stored in the Keychain, only on this device.")
+                    }
                 }
             }
             .navigationTitle("Home")
+        }
+    }
+
+    private func signIn() async {
+        error = nil
+        signingIn = true; defer { signingIn = false }
+        do {
+            let c = try ServerAddress.validate(local: local, remote: remote, auth: .longLived(""))
+            if let signedIn = try await LoginFlow.run(c, webAuth: webAuth) { onDone(signedIn) }
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 
@@ -317,7 +383,7 @@ struct SetupView: View {
         testing = true; defer { testing = false }
         let tok = token.trimmingCharacters(in: .whitespacesAndNewlines)
         let c: Credentials
-        do { c = try ServerAddress.validate(local: local, remote: remote, token: tok) }
+        do { c = try ServerAddress.validate(local: local, remote: remote, auth: .longLived(tok)) }
         catch { self.error = error.localizedDescription; return }
         do {
             try await Self.probe(c.remoteURL ?? c.localURL!, token: tok, timeout: c.remoteURL == nil ? 5 : 10)
@@ -338,5 +404,67 @@ struct SetupView: View {
         guard let http = resp as? HTTPURLResponse else { throw HAError.notConnected }
         if token == nil { guard http.statusCode == 401 else { throw HAError.notConnected }; return }
         guard http.statusCode == 200 else { throw HAError.authFailed("HTTP \(http.statusCode)") }
+    }
+}
+
+/// HA login for the given addresses: on the https remote if set, else on the local address once it answers as HA.
+enum LoginFlow {
+    /// Saved credentials with the new refresh token; nil if the user closed the login page.
+    @MainActor
+    static func run(_ c: Credentials, webAuth: WebAuthenticationSession) async throws -> Credentials? {
+        let base: URL
+        if let r = c.remoteURL { base = r }
+        else if let l = c.localURL, await HAConnection.looksLikeHA(l, timeout: 5) { base = l }
+        else { throw ServerAddress.Invalid(message: String(localized: "The local address doesn't answer as Home Assistant")) }
+        let auth: Credentials.Auth
+        do {
+            auth = try await HAAuth.login(base: base) { url in
+                try await webAuth.authenticate(using: url, callback: .customScheme("homatic"),
+                                               preferredBrowserSession: .ephemeral, additionalHeaderFields: [:])
+            }
+        } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
+            return nil
+        }
+        var signedIn = c
+        signedIn.auth = auth
+        signedIn.save()
+        return signedIn
+    }
+}
+
+/// The refresh token was revoked in HA: sign in again (same addresses) or sign out.
+struct ReloginView: View {
+    let credentials: Credentials
+    let onSignIn: (Credentials) -> Void
+    let onSignOut: () -> Void
+    @Environment(\.webAuthenticationSession) private var webAuth
+    @State private var signingIn = false
+    @State private var error: String?
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "person.crop.circle.badge.exclamationmark")
+                .font(.system(size: 44)).foregroundStyle(.secondary)
+            Text("The session has expired. Please sign in again.")
+                .multilineTextAlignment(.center)
+            if let error { Text(error).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center) }
+            Button { Task { await signIn() } } label: {
+                if signingIn { ProgressView() } else { Text("Sign in") }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(signingIn)
+            .padding(.top, 6)
+            Button("Sign out", role: .destructive, action: onSignOut).font(.footnote)
+        }
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppBackground())
+    }
+
+    private func signIn() async {
+        error = nil
+        signingIn = true; defer { signingIn = false }
+        do { if let c = try await LoginFlow.run(credentials, webAuth: webAuth) { onSignIn(c) } }
+        catch { self.error = error.localizedDescription }
     }
 }

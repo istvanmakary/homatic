@@ -6,7 +6,12 @@ Külső függőség nincs. iOS 18+, Xcode 27.
 ## Futtatás
 - **Saját telefon:** nyisd meg a `HANative.xcodeproj`-ot, Signing & Capabilities → Team: a saját Apple ID-d (ingyenes is jó,
   akkor 7 naponta újra kell telepíteni), majd válaszd ki az iPhone-t és Run.
-- Első indításkor helyi cím, opcionálisan Nabu Casa cím + **hosszú élettartamú token** (HA → Profil → Biztonság). A token a Keychainben marad.
+- Első indításkor helyi cím, opcionálisan Nabu Casa cím, majd **Bejelentkezés** a HA saját login oldalán (jelszó + MFA, OAuth;
+  a távoli címen, ha van, különben a helyin). A refresh token a Keychainben marad, a 30 perces access token csak memóriában
+  (`Core/HAAuth.swift`; előtérben lejárat előtt 5 perccel frissül, visszavont tokennél újra-login képernyő). A `client_id`
+  `https://auth.homatic.app/` – Cloudflare Worker, forrás: `../auth-page/` (`npx wrangler deploy`).
+  A „Token megadása” alatt továbbra is megadható **hosszú élettartamú token** (HA → Profil → Biztonság); régi telepítéseknél ez marad.
+  Debug: `HA_AUTH_EXPIRED=1` – az access token mindig lejártnak számít (minden csatlakozás refresh-el), a log mutatja az időket.
 - **Szimulátor (debug):** `HA_URL`, `HA_TOKEN`, `HA_DASHBOARD` környezeti változókkal is indítható
   (`SIMCTL_CHILD_*` a `simctl launch`-hoz) – ezeket nem menti el.
 
@@ -21,7 +26,7 @@ Külső függőség nincs. iOS 18+, Xcode 27.
   `@Observable`, így csak az érintett kártya rajzolódik újra), formázás, MDI → SF Symbol ikonok.
 - `Lovelace/` – akciók (tap/hold/icon_tap, megerősítés, navigate `#hash` → Bubble pop-up), láthatóság (screen / state /
   numeric_state / and / or), élő Jinja sablonok (`render_template`).
-- `Cards/` – natív kártyák. Kész: tile, heading, markdown, entities, button, glance, gauge, history-graph, statistics-graph,
+- `Cards/` – natív kártyák. Kész: tile, heading, markdown (bekezdés, címsor, lista, idézet, táblázat, `<small>`/`<b>`/`<br>`), entities, button, glance, gauge, history-graph, statistics-graph,
   conditional, stackek, grid, picture-entity (kamera), weather-forecast, Bubble Card pop-up (sheet), auto-entities (template filter),
   mushroom (tile-ként, template, title, chips), mini-media-player, apexcharts (history-graph-ként). Ismeretlen kártya → helyettesítő.
 - Navigáció: alsó sáv max. 5 elemmel – a dashboard-sorrend első 4 (HA oldalsávban látható) eleme
@@ -52,7 +57,9 @@ Külső függőség nincs. iOS 18+, Xcode 27.
   - Debug: `HA_MORE_INFO=<entity_id>` indításkor teljes magasságban megnyitja az entitás sheetjét (csak DEBUG build).
 - **Statisztika** (`Views/StatisticsScreen.swift`): a részletekből („Statisztika ›”) és a history-graph / statistics-graph /
   apexcharts kártyára koppintva (ha a kártyának nincs saját `tap_action`-je). 24 óra / 7 nap / 30 nap / 1 év, periódus léptetés,
-  több entitásnál ki-be kapcsolható chipek, húzással érték-buborék.
+  több entitásnál ki-be kapcsolható chipek, húzással érték-buborék (a grafikonon belül marad; idősávnál az állapot +
+  időtartam a sáv alatt, napi oszlopoknál a nap értéke). Csíptetéssel nagyítás (max ~1 óra / 6 óra / 1 nap / 1 hét látszik),
+  utána oldalra görgethető – a képernyő idő-grafikonjai együtt mozognak; „Nagyítás N× – teljes nézet” gomb állítja vissza.
   - Mérés: 24 órán nyers history, felette hosszú távú statisztika (óra / nap / hét) átlag vonallal és min–max sávval.
   - Számláló (`state_class: total(_increasing)`): `change` oszlopok óránként / naponta / havonta.
   - Termosztát: mért + cél + fűtés (csak 24 óra / 7 nap – részletes history kell), 7 napnál napi fűtési órák.

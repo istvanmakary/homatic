@@ -161,11 +161,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = HANative.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 2MABC8U5QU;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Home;
+				INFOPLIST_KEY_CFBundleDisplayName = Homatic;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "To reach the Home Assistant server on the local network.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Only for the Wi-Fi name: this is how the app knows you are at home and can use the local address.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -177,7 +178,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.istvanmakary.hanative;
+				PRODUCT_BUNDLE_IDENTIFIER = com.istvanmakary.homatic;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -191,11 +192,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = HANative.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 2MABC8U5QU;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Home;
+				INFOPLIST_KEY_CFBundleDisplayName = Homatic;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "To reach the Home Assistant server on the local network.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Only for the Wi-Fi name: this is how the app knows you are at home and can use the local address.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -207,7 +209,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.istvanmakary.hanative;
+				PRODUCT_BUNDLE_IDENTIFIER = com.istvanmakary.homatic;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

@@ -270,16 +270,10 @@ struct MarkdownCard: View {
         VStack(alignment: .leading, spacing: 6) {
             if let t = config["title"]?.string { Text(t).font(Typo.cardTitle) }
             TemplateText(config["content"]?.string ?? "") { s in
-                Text(markdown(s)).font(Typo.header).lineSpacing(2).frame(maxWidth: .infinity, alignment: .leading)
+                MarkdownText(source: s)
             }
         }
         .modifier(OptionalCard(enabled: !textOnly))
-    }
-
-    private func markdown(_ s: String) -> AttributedString {
-        let cleaned = s.replacingOccurrences(of: "<br>", with: "\n").replacingOccurrences(of: "&nbsp;", with: " ")
-        return (try? AttributedString(markdown: cleaned, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(cleaned)
     }
 }
 
@@ -410,7 +404,7 @@ struct WeatherCard: View {
         HStack(spacing: 12) {
             Image(systemName: weatherSymbol(e.state)).symbolRenderingMode(.multicolor).font(.system(size: 34))
             VStack(alignment: .leading) {
-                Text(Format.humanize(e.state.replacingOccurrences(of: "partlycloudy", with: "partly cloudy"))).font(Typo.cardTitle)
+                Text(Format.stateWord(e.state)).font(Typo.cardTitle)
                 Text(config["name"]?.string ?? e.name).font(Typo.caption).foregroundStyle(.secondary)
             }
             Spacer()

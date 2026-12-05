@@ -38,6 +38,16 @@ enum StatsRange: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Pinch zoom limit: about an hour / 6 hours / a day / a week on screen.
+    var maxZoom: Double {
+        switch self {
+        case .day: return 24
+        case .week: return 28
+        case .month: return 30
+        case .year: return 52
+        }
+    }
+
     /// The closest range to a card's `hours_to_show` / `days_to_show`.
     init(hours: Double) {
         switch hours {
@@ -73,9 +83,6 @@ private struct StatisticsLink: ViewModifier {
                 .sheet(isPresented: $shown) {
                     NavigationStack {
                         StatisticsScreen(title: title, entities: entities, range: range)
-                            .toolbar {
-                                ToolbarItem(placement: .confirmationAction) { Button("Done") { shown = false } }
-                            }
                     }
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
@@ -97,6 +104,8 @@ struct StatisticsScreen: View {
     @State private var data = StatsData()
     @State private var loading = true
     @State private var selection: Date?
+    /// Pinch zoom, shared by every time chart on the screen (they scroll together).
+    @State private var zoom = ChartZoom()
 
     init(title: String?, entities: [(String, String?)], range: StatsRange = .day) {
         self.title = title
@@ -122,6 +131,14 @@ struct StatisticsScreen: View {
                         .disabled(offset == 0)
                 }
                 .buttonStyle(.borderless)
+                if zoom.isZoomed {
+                    Button { withAnimation { zoom = ChartZoom() } } label: {
+                        Label("Zoom \(zoom.scale.formatted(.number.precision(.fractionLength(0...1))))× – show all",
+                              systemImage: "arrow.down.right.and.arrow.up.left")
+                            .font(.subheadline)
+                    }
+                    .buttonStyle(.borderless)
+                }
                 if entities.count > 1 { chips }
             }
             if loading {
@@ -132,7 +149,8 @@ struct StatisticsScreen: View {
         }
         .navigationTitle(title ?? (entities.count == 1 ? label(entities[0].0) : String(localized: "Statistics")))
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: range) { _, _ in offset = 0 }
+        .onChange(of: range) { _, _ in offset = 0; zoom = ChartZoom() }
+        .onChange(of: offset) { _, _ in zoom = ChartZoom() }
         .task(id: "\(range.rawValue)|\(offset)|\(store.epoch)") { await load() }
     }
 
@@ -205,7 +223,7 @@ struct StatisticsScreen: View {
                 if let d = selection {
                     RuleMark(x: .value("Selection", d))
                         .foregroundStyle(.secondary)
-                        .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        .annotation(position: .top, overflowResolution: selectionOverflow) {
                             SelectionBubble(date: d, span: range.seconds, lines: ids.compactMap { id in
                                 nearest(data.meas[id] ?? [], d).map { (color(id), "\(short(id))\(valueText(id, $0.mean))") }
                             })
@@ -213,10 +231,11 @@ struct StatisticsScreen: View {
                 }
             }
             .chartXScale(domain: data.start...data.end)
-            .chartXAxis { timeAxis(start: data.start, end: data.end) }
+            .chartXAxis { timeAxis(start: visible.0, end: visible.1) }
             .chartYScale(domain: .automatic(includesZero: false))
             .chartXSelection(value: $selection)
             .frame(height: 220)
+            .zoomableTimeAxis($zoom, start: data.start, end: data.end, maxScale: range.maxZoom)
             if band, data.meas[ids[0]]?.contains(where: { $0.min != nil }) == true {
                 Text("Line: average · band: min–max").font(.caption).foregroundStyle(.secondary)
             }
@@ -239,7 +258,7 @@ struct StatisticsScreen: View {
                 if let d = selection {
                     RuleMark(x: .value("Selection", d, unit: unit))
                         .foregroundStyle(.secondary)
-                        .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        .annotation(position: .top, overflowResolution: selectionOverflow) {
                             SelectionBubble(date: d, span: range.seconds, lines: ids.compactMap { id in
                                 bucket(data.change[id] ?? [], d, unit).map { (color(id), "\(short(id))\(valueText(id, $0))") }
                             })
@@ -247,9 +266,12 @@ struct StatisticsScreen: View {
                 }
             }
             .chartXScale(domain: data.start...data.end)
-            .chartXAxis { bucketAxis(unit) }
+            .chartXAxis {
+                if zoom.isZoomed { timeAxis(start: visible.0, end: visible.1) } else { bucketAxis(unit) }
+            }
             .chartXSelection(value: $selection)
             .frame(height: 200)
+            .zoomableTimeAxis($zoom, start: data.start, end: data.end, maxScale: range.maxZoom)
         }
     }
 
@@ -259,7 +281,7 @@ struct StatisticsScreen: View {
                 .font(.callout).foregroundStyle(.secondary)
         } else if let s = data.climate[id], !s.isEmpty {
             ClimateChart(series: s, start: data.start, end: data.end, unit: store.entity(id).attributes["temperature_unit"]?.string ?? "°C",
-                         selection: $selection)
+                         selection: $selection, zoom: $zoom, maxZoom: range.maxZoom)
             ClimateLegend(series: s, start: data.start, end: data.end)
             if range == .week {
                 dailyHours(title: s.isCooling ? String(localized: "Cooling per day") : String(localized: "Heating per day"),
@@ -278,7 +300,7 @@ struct StatisticsScreen: View {
         } else {
             TimelineChart(rows: rows.map { ($0, label($0)) },
                           spans: rows.flatMap { TimelineChart.spans(store.entity($0), data.raw[$0] ?? [], start: data.start, end: data.end) },
-                          start: data.start, end: data.end)
+                          start: data.start, end: data.end, selection: $selection, zoom: $zoom, maxZoom: range.maxZoom)
             if let first = rows.compactMap({ data.raw[$0]?.first?.0 }).min(), first > data.start.addingTimeInterval(range.seconds * 0.05) {
                 Text("History from: \(first.formatted(.dateTime.month(.abbreviated).day().hour().minute()))")
                     .font(.caption).foregroundStyle(.secondary)
@@ -304,7 +326,18 @@ struct StatisticsScreen: View {
                             .position(by: .value("Series", id))
                     }
                 }
+                if let d = selection {
+                    RuleMark(x: .value("Selection", d, unit: .day))
+                        .foregroundStyle(.secondary)
+                        .annotation(position: .top, overflowResolution: selectionOverflow) {
+                            SelectionBubble(date: d, span: range.seconds, dayOnly: true, lines: series.compactMap { id, values in
+                                values.first { Calendar.current.isDate($0.0, inSameDayAs: d) }
+                                    .map { (tint ?? color(id), "\(series.count > 1 ? short(id) : "")\(durationText($0.1))") }
+                            })
+                        }
+                }
             }
+            .chartXSelection(value: $selection)
             .chartXScale(domain: data.start...data.end)
             .chartXAxis { bucketAxis(.day) }
             .chartYAxis { AxisMarks { v in
@@ -437,6 +470,9 @@ struct StatisticsScreen: View {
     }
 
     // MARK: - Helpers
+
+    /// The zoomed part of the period (x axis labels follow it).
+    private var visible: (Date, Date) { zoom.window(start: data.start, end: data.end) }
 
     private var visibleIDs: [String] { entities.map(\.0).filter { !hidden.contains($0) } }
 

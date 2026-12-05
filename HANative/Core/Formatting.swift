@@ -46,7 +46,7 @@ enum Format {
         if e.domain == "sensor", e.deviceClass == "timestamp", let d = ISO8601DateFormatter().date(from: s) {
             return relative(d)
         }
-        return humanize(s)
+        return stateWord(s)
     }
 
     /// "5 minutes ago" – against `Date.current`, so a pinned debug clock gives stable text.
@@ -68,6 +68,82 @@ enum Format {
             return n.formatted(.number.precision(.fractionLength(0...2)))
         }
         return raw
+    }
+
+    /// A raw HA state / mode / weather word in the app's language (HA's own translations); unknown ones are humanized.
+    static func stateWord(_ s: String) -> String {
+        switch s {
+        case "on": return String(localized: "state.on", defaultValue: "On")
+        case "off": return String(localized: "state.off", defaultValue: "Off")
+        case "home": return String(localized: "state.home", defaultValue: "Home")
+        case "not_home": return String(localized: "state.not_home", defaultValue: "Away")
+        case "open": return String(localized: "state.open", defaultValue: "Open")
+        case "closed": return String(localized: "state.closed", defaultValue: "Closed")
+        case "opening": return String(localized: "state.opening", defaultValue: "Opening")
+        case "closing": return String(localized: "state.closing", defaultValue: "Closing")
+        case "stopped": return String(localized: "state.stopped", defaultValue: "Stopped")
+        case "locked": return String(localized: "state.locked", defaultValue: "Locked")
+        case "unlocked": return String(localized: "state.unlocked", defaultValue: "Unlocked")
+        case "locking": return String(localized: "state.locking", defaultValue: "Locking")
+        case "unlocking": return String(localized: "state.unlocking", defaultValue: "Unlocking")
+        case "jammed": return String(localized: "state.jammed", defaultValue: "Jammed")
+        case "playing": return String(localized: "state.playing", defaultValue: "Playing")
+        case "paused": return String(localized: "state.paused", defaultValue: "Paused")
+        case "idle": return String(localized: "state.idle", defaultValue: "Idle")
+        case "standby": return String(localized: "state.standby", defaultValue: "Standby")
+        case "buffering": return String(localized: "state.buffering", defaultValue: "Buffering")
+        case "heat": return String(localized: "state.heat", defaultValue: "Heat")
+        case "cool": return String(localized: "state.cool", defaultValue: "Cool")
+        case "heat_cool": return String(localized: "state.heat_cool", defaultValue: "Heat/Cool")
+        case "auto": return String(localized: "state.auto", defaultValue: "Auto")
+        case "dry": return String(localized: "state.dry", defaultValue: "Dry")
+        case "fan_only": return String(localized: "state.fan_only", defaultValue: "Fan only")
+        case "heating": return String(localized: "state.heating", defaultValue: "Heating")
+        case "cooling": return String(localized: "state.cooling", defaultValue: "Cooling")
+        case "drying": return String(localized: "state.drying", defaultValue: "Drying")
+        case "fan": return String(localized: "state.fan", defaultValue: "Fan")
+        case "preheating": return String(localized: "state.preheating", defaultValue: "Preheating")
+        case "defrosting": return String(localized: "state.defrosting", defaultValue: "Defrosting")
+        case "eco": return String(localized: "state.eco", defaultValue: "Eco")
+        case "away": return String(localized: "state.away", defaultValue: "Away")
+        case "boost": return String(localized: "state.boost", defaultValue: "Boost")
+        case "comfort": return String(localized: "state.comfort", defaultValue: "Comfort")
+        case "sleep": return String(localized: "state.sleep", defaultValue: "Sleep")
+        case "activity": return String(localized: "state.activity", defaultValue: "Activity")
+        case "disarmed": return String(localized: "state.disarmed", defaultValue: "Disarmed")
+        case "armed_home": return String(localized: "state.armed_home", defaultValue: "Armed home")
+        case "armed_away": return String(localized: "state.armed_away", defaultValue: "Armed away")
+        case "armed_night": return String(localized: "state.armed_night", defaultValue: "Armed night")
+        case "armed_vacation": return String(localized: "state.armed_vacation", defaultValue: "Armed vacation")
+        case "armed_custom_bypass": return String(localized: "state.armed_custom_bypass", defaultValue: "Armed custom bypass")
+        case "arming": return String(localized: "state.arming", defaultValue: "Arming")
+        case "disarming": return String(localized: "state.disarming", defaultValue: "Disarming")
+        case "pending": return String(localized: "state.pending", defaultValue: "Pending")
+        case "triggered": return String(localized: "state.triggered", defaultValue: "Triggered")
+        case "above_horizon": return String(localized: "state.above_horizon", defaultValue: "Above horizon")
+        case "below_horizon": return String(localized: "state.below_horizon", defaultValue: "Below horizon")
+        case "active": return String(localized: "state.active", defaultValue: "Active")
+        case "docked": return String(localized: "state.docked", defaultValue: "Docked")
+        case "cleaning": return String(localized: "state.cleaning", defaultValue: "Cleaning")
+        case "returning": return String(localized: "state.returning", defaultValue: "Returning")
+        case "error": return String(localized: "state.error", defaultValue: "Error")
+        case "clear-night": return String(localized: "state.clear-night", defaultValue: "Clear night")
+        case "cloudy": return String(localized: "state.cloudy", defaultValue: "Cloudy")
+        case "exceptional": return String(localized: "state.exceptional", defaultValue: "Exceptional")
+        case "fog": return String(localized: "state.fog", defaultValue: "Fog")
+        case "hail": return String(localized: "state.hail", defaultValue: "Hail")
+        case "lightning": return String(localized: "state.lightning", defaultValue: "Lightning")
+        case "lightning-rainy": return String(localized: "state.lightning-rainy", defaultValue: "Lightning, rainy")
+        case "partlycloudy": return String(localized: "state.partlycloudy", defaultValue: "Partly cloudy")
+        case "pouring": return String(localized: "state.pouring", defaultValue: "Pouring")
+        case "rainy": return String(localized: "state.rainy", defaultValue: "Rainy")
+        case "snowy": return String(localized: "state.snowy", defaultValue: "Snowy")
+        case "snowy-rainy": return String(localized: "state.snowy-rainy", defaultValue: "Snowy, rainy")
+        case "sunny": return String(localized: "state.sunny", defaultValue: "Sunny")
+        case "windy": return String(localized: "state.windy", defaultValue: "Windy")
+        case "windy-variant": return String(localized: "state.windy-variant", defaultValue: "Windy, cloudy")
+        default: return humanize(s)
+        }
     }
 
     static func humanize(_ s: String) -> String {
@@ -93,10 +169,10 @@ enum Format {
             return "\(Int((key == "volume_level" ? v * 100 : v).rounded()))%"
         case "preset_mode":
             guard let v = e.attributes[key]?.string else { return nil }
-            return v == "none" ? String(localized: "Manual") : humanize(v)
+            return v == "none" ? String(localized: "Manual") : stateWord(v)
         default:
             guard let v = e.attributes[key], !v.isNull else { return nil }
-            return humanize(v.displayString)
+            return stateWord(v.displayString)
         }
     }
 
@@ -107,7 +183,7 @@ enum Format {
         case "climate":
             var parts: [String] = []
             if let c = attributeText(e, "current_temperature") { parts.append(c) }
-            if let a = e.attributes["hvac_action"]?.string { parts.append(humanize(a)) } else { parts.append(humanize(e.state)) }
+            if let a = e.attributes["hvac_action"]?.string { parts.append(stateWord(a)) } else { parts.append(stateWord(e.state)) }
             return parts.joined(separator: " · ")
         case "light":
             if e.state == "on", let b = attributeText(e, "brightness") { return b }
@@ -117,7 +193,7 @@ enum Format {
             return stateText(e)
         case "media_player":
             if let t = e.attributes["media_title"]?.string, e.state == "playing" || e.state == "paused" {
-                return [humanize(e.state), t].joined(separator: " · ")
+                return [stateWord(e.state), t].joined(separator: " · ")
             }
             return stateText(e)
         default:

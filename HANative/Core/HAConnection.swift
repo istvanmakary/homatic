@@ -36,6 +36,8 @@ final class HAConnection {
     /// Route / base URL of the current (or last) connection.
     private(set) var route: Route?
     private(set) var baseURL: URL?
+    /// The refresh token was revoked: stopped until the user signs in again.
+    private(set) var needsLogin = false
 
     /// Called after every (re)connect so the store can resubscribe.
     @ObservationIgnored var onConnected: (() async -> Void)?
@@ -57,9 +59,15 @@ final class HAConnection {
     @ObservationIgnored private var lastPong = Date.distantPast
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
     @ObservationIgnored private var pathSignature: String?
+    @ObservationIgnored private var auth: HAAuth
+    /// Access token for the current connect attempt, fetched while the socket opens.
+    @ObservationIgnored private var pendingToken: Task<String, Error>?
+    /// While connected: refreshes the access token before it expires, so a route switch never waits for it.
+    @ObservationIgnored private var tokenKeeper: Task<Void, Never>?
 
     init(credentials: Credentials) {
         self.credentials = credentials
+        auth = HAAuth(credentials.auth)
         baseURL = credentials.localURL ?? credentials.remoteURL
     }
 
@@ -68,7 +76,7 @@ final class HAConnection {
         if mock != nil { startMock(); return }
         #endif
         startPathMonitor()
-        guard stopped || (task == nil && reconnectTask == nil && status != .connecting) else { return }
+        guard !needsLogin, stopped || (task == nil && reconnectTask == nil && status != .connecting) else { return }
         stopped = false
         reconnectNow()
     }
@@ -80,6 +88,7 @@ final class HAConnection {
         task = nil
         failAll(HAError.notConnected)
         status = .disconnected
+        tokenKeeper?.cancel(); tokenKeeper = nil
         pathMonitor?.cancel(); pathMonitor = nil; pathSignature = nil
     }
 
@@ -88,6 +97,7 @@ final class HAConnection {
         #if DEBUG
         if mock != nil { startMock(); return }
         #endif
+        guard !needsLogin else { return }
         stopped = false
         localFailedAt = nil
         startPathMonitor()
@@ -100,6 +110,7 @@ final class HAConnection {
         if mock != nil { return } // never touch the real saved credentials from an offline session
         #endif
         c.save()
+        if c.auth != credentials.auth { auth = HAAuth(c.auth) }
         credentials = c
         restart()
     }
@@ -109,6 +120,7 @@ final class HAConnection {
         #if DEBUG
         if mock != nil { return }
         #endif
+        guard !needsLogin else { return }
         guard !stopped else { start(); return }
         Task {
             guard status == .connected else { if task == nil || status != .connecting { reconnectNow() }; return }
@@ -118,6 +130,13 @@ final class HAConnection {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             if lastPong < sent, status == .connected { reconnectNow() }
         }
+    }
+
+    /// Sign out: revokes the refresh token where it is safe to send it (the connected server, else the https remote).
+    func signOut() async {
+        let base = status == .connected ? baseURL : credentials.remoteURL
+        stop()
+        if let base { await auth.revoke(base: base) }
     }
 
     #if DEBUG
@@ -214,6 +233,11 @@ final class HAConnection {
         guard !stopped, task == nil else { return }
         route = r
         baseURL = url
+        let started = Date()
+        // Only to the route just picked: https remote, or a local address that answered as HA.
+        let auth = self.auth
+        let tokenTask = Task { try await auth.accessToken(base: url) }
+        pendingToken = tokenTask
         var req = URLRequest(url: Credentials.websocketURL(url))
         req.timeoutInterval = r == .local ? 4 : 12
         let t = URLSession.shared.webSocketTask(with: req)
@@ -235,10 +259,43 @@ final class HAConnection {
             guard task === t else { return }
             status = .connected
             reconnectDelay = 1
+            #if DEBUG
+            print("HAConnection: connected via \(r) in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
+            #endif
+            keepTokenFresh()
             await onConnected?()
         } catch {
             timeout.cancel()
-            if task === t { handleDisconnect(error) }
+            guard task === t else { return }
+            if case HAAuth.Failure.revoked = error { signedOutByServer(); return }
+            handleDisconnect(error)
+        }
+    }
+
+    /// The refresh token is gone (revoked in HA): nothing to retry until the user signs in again.
+    private func signedOutByServer() {
+        stopped = true
+        needsLogin = true
+        task?.cancel(with: .goingAway, reason: nil); task = nil
+        failAll(HAError.notConnected)
+        tokenKeeper?.cancel(); tokenKeeper = nil
+        status = .failed(HAAuth.Failure.revoked.localizedDescription)
+    }
+
+    /// Foreground only (tasks don't run while suspended): 5 min before the access token expires (~25 min after
+    /// each refresh) fetch the next one.
+    private func keepTokenFresh() {
+        guard case .oauth = credentials.auth, tokenKeeper == nil else { return }
+        tokenKeeper = Task { [weak self] in
+            while !Task.isCancelled {
+                let wait = max(30, (self?.auth.validFor ?? 0) - 300)
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                guard !Task.isCancelled, let self, !self.stopped else { return }
+                guard self.status == .connected, let base = self.baseURL else { continue }
+                do { _ = try await self.auth.accessToken(base: base, minValidity: 360) }
+                catch HAAuth.Failure.revoked { self.signedOutByServer(); return }
+                catch {}
+            }
         }
     }
 
@@ -268,13 +325,29 @@ final class HAConnection {
     private func handle(_ msg: JSON) {
         switch msg["type"]?.string {
         case "auth_required":
-            sendRaw(["type": "auth", "access_token": .string(credentials.token)])
+            guard let tokenTask = pendingToken, let t = task else { return }
+            Task {
+                do {
+                    let token = try await tokenTask.value
+                    guard self.task === t else { return }
+                    self.sendRaw(["type": "auth", "access_token": .string(token)])
+                } catch {
+                    guard self.task === t else { return }
+                    self.authContinuation?.resume(throwing: error); self.authContinuation = nil
+                }
+            }
         case "auth_ok":
             authContinuation?.resume(); authContinuation = nil
         case "auth_invalid":
             let m = msg["message"]?.string ?? "invalid token"
             // Another HA on a "local" address (someone else's network): not our server, go remote.
             if route == .local, credentials.remoteURL != nil {
+                authContinuation?.resume(throwing: HAError.authFailed(m)); authContinuation = nil
+                return
+            }
+            // OAuth: retry with a fresh access token – a revoked refresh token then ends in `needsLogin`.
+            if case .oauth = credentials.auth {
+                auth.forgetAccessToken()
                 authContinuation?.resume(throwing: HAError.authFailed(m)); authContinuation = nil
                 return
             }

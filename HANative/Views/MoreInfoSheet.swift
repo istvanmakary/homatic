@@ -183,7 +183,7 @@ struct ClimateControls: View {
                 Picker("Mode", selection: Binding(get: { entity.state }, set: { m in
                     store.callService("climate", "set_hvac_mode", entityID: entity.id, data: ["hvac_mode": .string(m)])
                 })) {
-                    ForEach(modes, id: \.self) { Text(Format.humanize($0)).tag($0) }
+                    ForEach(modes, id: \.self) { Text(Format.stateWord($0)).tag($0) }
                 }
             }
             let presets = (entity.attributes["preset_modes"]?.array ?? []).compactMap(\.string)
@@ -191,7 +191,7 @@ struct ClimateControls: View {
                 Picker("Preset", selection: Binding(get: { entity.attributes["preset_mode"]?.string ?? "" }, set: { p in
                     store.callService("climate", "set_preset_mode", entityID: entity.id, data: ["preset_mode": .string(p)])
                 })) {
-                    ForEach(presets, id: \.self) { Text(Format.humanize($0)).tag($0) }
+                    ForEach(presets, id: \.self) { Text(Format.stateWord($0)).tag($0) }
                 }
             }
         }

@@ -124,7 +124,7 @@ final class HAStore {
     #if DEBUG
     /// Offline store: answered by `mock` instead of a server (catalog, fixtures).
     convenience init(mock: MockBackend) {
-        self.init(credentials: Credentials(localURL: URL(string: "http://mock.local"), token: "mock"))
+        self.init(credentials: Credentials(localURL: URL(string: "http://mock.local"), auth: .longLived("mock")))
         connection.mock = mock
     }
     #endif
