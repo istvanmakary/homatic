@@ -7,20 +7,23 @@ struct MusicScreen: View {
     @State private var searchShown = true
     @State private var lastOffset: CGFloat = 0
     @FocusState private var searchFocused: Bool
+    /// Search mode: on with focus, off only via Cancel – the keyboard can go away (scrolling) without leaving it.
+    @State private var searchActive = false
     #if DEBUG
     @State private var debugItem: MAItem?
     #endif
 
     var body: some View {
-        MusicContent(query: $query, searching: searchFocused)
+        MusicContent(query: $query, searching: searchActive)
             .environment(\.musicScroll) { scrolled($0) }
             .overlay(alignment: .top) {
-                if searchShown || searchFocused {
+                if searchShown || searchActive {
                     searchBar.transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
             .animation(.snappy(duration: 0.25), value: searchShown)
             .onChange(of: query) { _, _ in searchShown = true }
+            .onChange(of: searchFocused) { _, f in if f { searchActive = true } }
             .navigationTitle(store.music.player?.name ?? String(localized: "Music"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { MusicPlayerTitle() } }
@@ -60,15 +63,16 @@ struct MusicScreen: View {
             .padding(.horizontal, 14)
             .frame(height: 44)
             .glassBackground(Capsule(), interactive: true)
-            if searchFocused || !query.isEmpty {
+            if searchActive || !query.isEmpty {
                 Button("Cancel") {
                     query = ""
                     searchFocused = false
+                    searchActive = false
                 }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.2), value: searchFocused || !query.isEmpty)
+        .animation(.snappy(duration: 0.2), value: searchActive || !query.isEmpty)
         .padding(.horizontal, 16)
         .padding(.top, 4)
     }
@@ -111,12 +115,12 @@ private struct MusicContent: View {
 
     var body: some View {
         let q = query.trimmingCharacters(in: .whitespaces)
-        if !q.isEmpty {
-            MusicSearchResults(query: q)
-        } else if searching {
-            recent
-        } else {
-            MusicLibraryHome()
+        // All three stay mounted: swapping or inserting views while the search field gains focus / is typed in
+        // made SwiftUI drop the focus (keyboard closed; with the content tied to the focus it looped until the watchdog killed the app).
+        ZStack {
+            MusicLibraryHome().shown(!searching && q.isEmpty)
+            recent.background(AppBackground()).shown(searching && q.isEmpty)
+            MusicSearchResults(query: q).background(AppBackground()).shown(!q.isEmpty)
         }
     }
 
@@ -148,7 +152,7 @@ private struct MusicContent: View {
             }
             .padding(.horizontal, 16)
         }
-        .scrollDismissesKeyboard(.immediately)
+        .scrollDismissesKeyboard(.interactively)
         .musicSearchScroll()
     }
 }
@@ -232,6 +236,13 @@ private struct MusicLibraryHome: View {
 
 // MARK: - Search
 
+private extension View {
+    /// Shown / hidden without leaving the hierarchy (see `MusicContent`).
+    func shown(_ on: Bool) -> some View {
+        opacity(on ? 1 : 0).allowsHitTesting(on).accessibilityHidden(!on)
+    }
+}
+
 private struct MusicSearchResults: View {
     let query: String
     @Environment(HAStore.self) private var store
@@ -267,11 +278,12 @@ private struct MusicSearchResults: View {
             }
             .padding(.bottom, 12)
         }
-        .scrollDismissesKeyboard(.immediately)
+        .scrollDismissesKeyboard(.interactively)
         .musicSearchScroll()
         .task(id: "\(query)|\(filter?.rawValue ?? "")|\(libraryOnly)") { await search() }
         // Opening a result (or leaving the search) keeps the query among the recent ones.
         .onDisappear { store.music.rememberSearch(query) }
+        .onChange(of: query) { old, new in if new.isEmpty { store.music.rememberSearch(old) } }
     }
 
     private var chips: some View {
@@ -321,6 +333,7 @@ private struct MusicSearchResults: View {
     }
 
     private func search() async {
+        guard !query.isEmpty else { results = [:]; error = nil; return }
         try? await Task.sleep(nanoseconds: 350_000_000)
         guard !Task.isCancelled else { return }
         loading = true
