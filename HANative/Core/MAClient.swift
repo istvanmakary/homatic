@@ -1,8 +1,9 @@
 import Foundation
 
 /// Music Assistant's own WebSocket API, reached through HA ingress with the HA token (no extra secret):
-/// `supervisor/api` → add-on ingress URL + a fresh ingress session, then `<ingress>/ws` with that cookie.
-/// MA trusts ingress and logs the HA user in. Needs an admin HA user; when it fails the app sticks to HA services.
+/// `supervisor/ingress/info` → add-on ingress URL, `supervisor/ingress/session` → a fresh session, then `<ingress>/ws` with that cookie.
+/// MA trusts ingress and logs the HA user in. Works for non-admin users too while the MA panel isn't admin-only
+/// (`supervisor/api` would need an admin); when it fails the app sticks to HA services.
 @MainActor
 final class MAClient {
     private unowned let connection: HAConnection
@@ -51,8 +52,8 @@ final class MAClient {
 
     private func connect() async throws {
         guard let slug = addonSlug, let base = connection.baseURL else { throw HAError.server(String(localized: "Music Assistant is unavailable")) }
-        let info = try await connection.command(["type": "supervisor/api", "endpoint": .string("/addons/\(slug)/info"), "method": "get"])
-        let session = try await connection.command(["type": "supervisor/api", "endpoint": "/ingress/session", "method": "post"])
+        let info = try await connection.command(["type": "supervisor/ingress/info", "slug": .string(slug)])
+        let session = try await connection.command(["type": "supervisor/ingress/session", "slug": .string(slug)])
         guard let ingress = info["ingress_url"]?.string, let cookie = session["session"]?.string,
               var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else { throw HAError.server(String(localized: "No MA ingress")) }
         comps.scheme = comps.scheme == "https" ? "wss" : "ws"

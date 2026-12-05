@@ -35,8 +35,9 @@ Külső függőség nincs. iOS 18+, Xcode 27.
   ez csak az appban tárolódik (UserDefaults `dashboard_order`), a HA-ban nem változik semmi. Új dashboardok a lista végére kerülnek.
 - **Zene** (ha fut a Music Assistant integráció és vannak MA lejátszók): natív dashboard, a MA panel helyén a sorrendben
   (`navigate` a MA panelre is ezt nyitja). `Core/MusicAssistant.swift`, `Core/MAClient.swift` + `Views/Music/`.
-  - **MA API a HA ingressen át** (`MAClient`): `supervisor/api` → add-on ingress URL + friss ingress session, majd `<ingress>/ws`
-    a session cookie-val – ugyanaz a HA token, új titok nincs; admin HA felhasználó kell. Innen jön a minőség
+  - **MA API a HA ingressen át** (`MAClient`): `supervisor/ingress/info` → add-on ingress URL, `supervisor/ingress/session` → friss
+    session, majd `<ingress>/ws` a session cookie-val – ugyanaz a HA token, új titok nincs; nem admin felhasználóval is megy, ha a
+    MA panel nem csak adminoknak szól (a `supervisor/api` admint kérne). Innen jön a minőség
     (`provider_mappings[].audio_format` → „FLAC 24/96”, „OGG 320”), az ajánlások (Tidal mixek stb., `music/browse
     <provider>://recommendations`) és a lejátszók MA-beli elrejtése (`hide_player_in_ui`, entitás ↔ `player_id` a registry `unique_id`-ből).
     Ha nem elérhető, a HA szolgáltatások mennek (minőség és ajánlások nélkül). Spotify mixek nincsenek: a Spotify API ezeket nem adja ki.

@@ -140,7 +140,7 @@ final class MockBackend {
             return ["energy_sources": [["type": "grid", "stat_energy_from": .string(Self.gridImport),
                                         "stat_energy_to": .string(Self.gridExport)]]]
         case "call_service": return callService(msg)
-        case "supervisor/api": throw HAError.server("Nincs supervisor (mock)")
+        case "supervisor/api", "supervisor/ingress/info", "supervisor/ingress/session": throw HAError.server("Nincs supervisor (mock)")
         default: return .null
         }
     }
