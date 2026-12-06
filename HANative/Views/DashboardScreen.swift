@@ -359,6 +359,7 @@ struct BadgeView: View {
                     Image(systemName: symbol)
                         .font(.system(size: 13, weight: Icons.weight(symbol, default: .semibold)))
                         .foregroundStyle(tint)
+                        .pendingIndicator()
                         .frame(width: 28, height: 28)
                         .background(Circle().fill(tint.opacity(color != nil ? 0.2 : 0.1)))
                 }

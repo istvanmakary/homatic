@@ -9,16 +9,18 @@ struct ActionArea: ViewModifier {
     @Environment(DashboardContext.self) private var ctx
 
     func body(content: Content) -> some View {
+        let source = Actions.sourceKey(config, entityID: entityID)
         content
+            .actionPending(source, store: store)
             .contentShape(Rectangle())
             .onTapGesture {
                 Actions.perform(config["tap_action"], defaultAction: defaultTap, entityID: entityID, store: store, ctx: ctx,
-                                icon: config["icon"]?.string)
+                                icon: config["icon"]?.string, source: source)
             }
             .onLongPressGesture(minimumDuration: 0.45) {
                 Actions.haptic()
                 Actions.perform(config["hold_action"], defaultAction: "more-info", entityID: entityID, store: store, ctx: ctx,
-                                icon: config["icon"]?.string)
+                                icon: config["icon"]?.string, source: source)
             }
     }
 }
@@ -39,6 +41,8 @@ struct TileCard: View {
     @State private var holdStart: Double?
     @State private var holdMoved = false
     @State private var suppressTapUntil = Date.distantPast
+
+    private var source: String { Actions.sourceKey(config, entityID: config["entity"]?.string) }
 
     var body: some View {
         let id = config["entity"]?.string
@@ -72,6 +76,7 @@ struct TileCard: View {
                 }
             }
             .card(padding: 10, interactive: true, tint: tint)
+            .actionPending(source, store: store)
             .scaleEffect(holdStart != nil ? 0.97 : 1)
             .animation(.snappy(duration: 0.2), value: holdStart != nil)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = max($0, 1) }
@@ -80,7 +85,8 @@ struct TileCard: View {
             .onTapGesture {
                 guard Date() > suppressTapUntil else { return }
                 let def = e.domain == "light" ? "toggle" : "more-info"
-                Actions.perform(config["tap_action"], defaultAction: def, entityID: id, store: store, ctx: ctx, icon: config["icon"]?.string)
+                Actions.perform(config["tap_action"], defaultAction: def, entityID: id, store: store, ctx: ctx, icon: config["icon"]?.string,
+                                source: source)
             }
             // Hold, then slide left / right anywhere on the card: adjusts the first slider. Hold without moving: hold_action.
             .gesture(HoldDragGesture { phase, dx in holdDrag(phase, dx, entity: e, feature: features[0]) })
@@ -111,7 +117,7 @@ struct TileCard: View {
                 slider.commit { spec.write(store, e, $0) }
             } else if phase == .ended {
                 Actions.perform(config["hold_action"], defaultAction: "more-info", entityID: e.id, store: store, ctx: ctx,
-                                icon: config["icon"]?.string)
+                                icon: config["icon"]?.string, source: source)
             }
         }
     }
@@ -134,7 +140,7 @@ struct TileCard: View {
                         .onTapGesture {
                             let def = e.map { Actions.isToggleable($0.domain) ? "toggle" : "more-info" } ?? "none"
                             Actions.perform(config["icon_tap_action"], defaultAction: def, entityID: id, store: store, ctx: ctx,
-                                            icon: config["icon"]?.string)
+                                            icon: config["icon"]?.string, source: source)
                         }
                 }
             }
@@ -185,6 +191,7 @@ struct ButtonCard: View {
                     .font(.system(size: iconSize))
                     .frame(height: iconSize)
                     .foregroundStyle(color ?? .secondary)
+                    .pendingIndicator()
             }
             if config["show_name"]?.bool != false {
                 Text(config["name"]?.string ?? e?.name ?? "").font(Typo.caption).lineLimit(1)
@@ -231,6 +238,7 @@ struct HeadingCard: View {
                         if b["show_icon"]?.bool != false {
                             Image(systemName: Icons.symbol(mdi: b["icon"]?.string, entity: e)).font(Typo.caption)
                                 .foregroundStyle(Format.badgeColor(e, config: b["color"]?.string) ?? .secondary)
+                                .pendingIndicator()
                         }
                         if b["show_state"]?.bool != false { Text(Format.stateText(e)).font(Typo.caption) }
                     }
@@ -322,6 +330,7 @@ struct EntityRow: View {
         HStack(spacing: 10) {
             Image(systemName: Icons.symbol(mdi: config["icon"]?.string, entity: e))
                 .foregroundStyle(Format.stateColor(e) ?? .secondary)
+                .pendingIndicator()
                 .frame(width: 26)
             Text(config["name"]?.string ?? e.name).font(Typo.rowName).lineLimit(1)
             Spacer()
@@ -353,6 +362,7 @@ struct GlanceCard: View {
                         Text(item.1 ?? e.name).font(Typo.caption).lineLimit(1)
                         Image(systemName: Icons.symbol(mdi: nil, entity: e))
                             .foregroundStyle(Format.stateColor(e) ?? .secondary)
+                            .pendingIndicator()
                         if config["show_state"]?.bool != false {
                             Text(Format.stateText(e)).font(Typo.tileValue).foregroundStyle(.secondary)
                         }

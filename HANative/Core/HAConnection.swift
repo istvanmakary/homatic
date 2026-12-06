@@ -415,17 +415,39 @@ final class HAConnection {
         return URL(string: path, relativeTo: baseURL)?.absoluteURL
     }
 
-    /// Sends a command and returns its `result`.
+    /// Sends a command and returns its `result`. With `timeout`: gives up after that many seconds (`HAError.timeout`)
+    /// and checks the socket – no answer means it is probably dead.
     @discardableResult
-    func command(_ msg: JSON) async throws -> JSON {
+    func command(_ msg: JSON, timeout: TimeInterval? = nil) async throws -> JSON {
         #if DEBUG
         if let mock { return try await mock.command(msg) }
         #endif
-        guard status == .connected else { throw HAError.notConnected }
+        guard status == .connected, let t = task else { throw HAError.notConnected }
         let (id, full) = withID(msg)
+        let timer = timeout.map { secs in
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(secs * 1_000_000_000))
+                // Ids restart on every connect: only this socket's pending entry.
+                guard !Task.isCancelled, let self, self.task === t, let c = self.pending.removeValue(forKey: id) else { return }
+                c.resume(throwing: HAError.timeout)
+                self.checkAlive(t)
+            }
+        }
+        defer { timer?.cancel() }
         return try await withCheckedThrowingContinuation { c in
             pending[id] = c
             sendRaw(full)
+        }
+    }
+
+    /// A command went unanswered: ping, and reconnect unless a pong comes back within 1.5 s
+    /// (a slow service, e.g. a long script, is no reason to drop a live socket).
+    private func checkAlive(_ t: URLSessionWebSocketTask) {
+        let sent = Date()
+        sendRaw(withID(["type": "ping"]).1)
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if task === t, lastPong < sent { reconnectNow() }
         }
     }
 
@@ -462,6 +484,29 @@ final class HAConnection {
                                    "service_data": .object(data)]
         if let entityID { msg["target"] = ["entity_id": .string(entityID)] }
         do { try await command(.object(msg)) } catch { print("call_service \(domain).\(service) failed: \(error)") }
+    }
+
+    /// A user action's service call: waits up to 5 s for a connection (reconnect, local ↔ remote switch), then sends it
+    /// **once**. Throws `.notConnected`, `.timeout` (6 s local / 10 s remote) or the server's error – never resends,
+    /// since after a timeout it may already have run (a toggle would flip back, a script run twice).
+    func performService(_ domain: String, _ service: String, entityID: String? = nil, data: [String: JSON] = [:]) async throws {
+        var msg: [String: JSON] = ["type": "call_service", "domain": .string(domain), "service": .string(service),
+                                   "service_data": .object(data)]
+        if let entityID { msg["target"] = ["entity_id": .string(entityID)] }
+        #if DEBUG
+        if mock != nil { try await command(.object(msg)); return }
+        #endif
+        if status != .connected {
+            guard !stopped else { throw HAError.notConnected }
+            // Waiting out a reconnect backoff: try right away instead.
+            if status != .connecting { reconnectNow() }
+            let deadline = Date().addingTimeInterval(5)
+            while status != .connected, Date() < deadline {
+                try await Task.sleep(nanoseconds: 100_000_000)
+            }
+            guard status == .connected else { throw HAError.notConnected }
+        }
+        try await command(.object(msg), timeout: route == .remote ? 10 : 6)
     }
 
     /// Service call with `return_response` – returns the service's `response`.

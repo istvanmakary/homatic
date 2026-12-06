@@ -49,6 +49,7 @@ struct MoreInfoSheet: View {
                     LabeledContent("Entity", value: e.id)
                 }
             }
+            .actionPending(e.id, store: store)
             .navigationTitle(e.name)
             .navigationBarTitleDisplayMode(.inline)
             // Reload on every new state (and reconnect) so the newest change shows up at the top.
@@ -110,21 +111,23 @@ struct MoreInfoSheet: View {
             NumberControl(entity: e)
         case "lock":
             Section {
-                Button(e.state == "locked" ? String(localized: "Unlock") : String(localized: "Lock")) { store.toggle(e) }
+                Button { store.toggle(e) } label: {
+                    Text(e.state == "locked" ? String(localized: "Unlock") : String(localized: "Lock")).pendingIndicator()
+                }
             }
         case "cover":
             Section {
                 HStack {
-                    Button { store.callService("cover", "open_cover", entityID: e.id) } label: { Label(String(localized: "cover.open", defaultValue: "Open"), systemImage: "chevron.up") }
+                    Button { store.perform("cover", "open_cover", entityID: e.id) } label: { Label(String(localized: "cover.open", defaultValue: "Open"), systemImage: "chevron.up") }
                     Spacer()
-                    Button { store.callService("cover", "stop_cover", entityID: e.id) } label: { Label("Stop", systemImage: "stop.fill") }
+                    Button { store.perform("cover", "stop_cover", entityID: e.id) } label: { Label("Stop", systemImage: "stop.fill") }
                     Spacer()
-                    Button { store.callService("cover", "close_cover", entityID: e.id) } label: { Label("Close", systemImage: "chevron.down") }
+                    Button { store.perform("cover", "close_cover", entityID: e.id) } label: { Label("Close", systemImage: "chevron.down") }
                 }
                 .buttonStyle(.borderless)
             }
         case "button", "input_button", "script", "scene":
-            Section { Button("Run") { store.toggle(e) } }
+            Section { Button { store.toggle(e) } label: { Text("Run").pendingIndicator() } }
         case "media_player":
             Section {
                 HStack(spacing: 28) {

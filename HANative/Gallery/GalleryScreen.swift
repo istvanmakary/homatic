@@ -128,7 +128,7 @@ struct StoryDetail: View {
         let m = story.mock(v)
         _variant = State(initialValue: v.name)
         _mock = State(initialValue: m)
-        _store = State(initialValue: HAStore(mock: m))
+        _store = State(initialValue: story.store(m))
     }
 
     var body: some View {
@@ -233,6 +233,7 @@ private struct StoryHost: ViewModifier {
             }
             .environment(ctx)
             .environment(store)
+            .errorToast(store)
             .onAppear { ctx.indexPopups(config) }
     }
 }
@@ -254,7 +255,7 @@ struct StoryShotView: View {
     init(shotID: String) {
         self.shotID = shotID
         found = Stories.find(shotID)
-        _store = State(initialValue: found.map { HAStore(mock: $0.0.mock($0.1)) })
+        _store = State(initialValue: found.map { $0.0.store($0.0.mock($0.1)) })
     }
 
     var body: some View {

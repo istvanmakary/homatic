@@ -85,7 +85,7 @@ enum Stories {
 
     // MARK: - Cases
 
-    static var handWritten: [Story] { tiles + mushroom + simpleCards + layout + visibility + templates + graphs + misc }
+    static var handWritten: [Story] { tiles + mushroom + simpleCards + layout + visibility + templates + graphs + feedback + misc }
 
     static let tiles: [Story] = [
         Story("Tile", "Lámpa", ["type": "tile", "entity": "light.nappali"], variants: [
@@ -323,6 +323,35 @@ enum Stories {
                                                       ["entity": "sensor.kinti", "name": "Kint"]]],
               states: home.merging(["sensor.kinti": temp("4.2", name: "Kinti hőmérséklet")]) { $1 }),
         Story("Grafikonok", "Energy hálózati semlegesség", ["type": "energy-grid-neutrality-gauge"], states: [:]),
+    ]
+
+    /// Spinner on slow calls and the failure snackbar. The shots use presets; in the catalog tapping goes through the
+    /// mock's service behaviour (1.5 s delay, timeout, HA error).
+    static let feedback: [Story] = [
+        Story("Visszajelzés", "Tile – folyamatban", ["type": "tile", "entity": "light.nappali"],
+              states: ["light.nappali": lightOff])
+            .with(behavior: .delay(ms: 1500), slow: ["light.nappali"]),
+        Story("Visszajelzés", "Button card – folyamatban", ["type": "button", "entity": "light.nappali", "show_state": true],
+              states: ["light.nappali": lightOff])
+            .with(behavior: .delay(ms: 1500), slow: ["light.nappali"]),
+        Story("Visszajelzés", "Entity row toggle – folyamatban", ["type": "entities", "entities": ["switch.kavefozo", "light.nappali"]],
+              states: ["switch.kavefozo": sw, "light.nappali": lightOn])
+            .with(behavior: .delay(ms: 1500), slow: ["switch.kavefozo"]),
+        Story("Visszajelzés", "Hiba-snackbar", ["type": "tile", "entity": "light.nappali"],
+              states: ["light.nappali": lightOn])
+            .with(behavior: .serverError("Entity light.nappali is unavailable"),
+                  toast: ActionError(title: "Nappali lámpa", message: String(localized: "The server is not responding"),
+                                     autoDismiss: false)),
+        Story("Visszajelzés", "Hiba-snackbar (timeout)", ["type": "tile", "entity": "light.nappali"],
+              states: ["light.nappali": lightOn])
+            .with(behavior: .timeout),
+        // No card entity: the key comes from the action's target – the same one the confirmed call runs under.
+        Story("Visszajelzés", "Megerősítés utáni loader", ["type": "button", "name": "Kapu nyitás", "icon": "mdi:gate",
+                                                          "tap_action": ["action": "perform-action", "perform_action": "script.kapu_nyitas",
+                                                                         "target": ["entity_id": "script.kapu_nyitas"],
+                                                                         "confirmation": ["text": "Kinyitod a kaput?"]]],
+              states: ["script.kapu_nyitas": st("off", ["friendly_name": "Kapu nyitás"])])
+            .with(behavior: .delay(ms: 1500), slow: ["script.kapu_nyitas"]),
     ]
 
     static let misc: [Story] = [

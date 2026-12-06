@@ -81,7 +81,7 @@ struct Chip: View {
 
     private func capsule(icon: String, text: String) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: icon).font(Typo.caption)
+            Image(systemName: icon).font(Typo.caption).pendingIndicator()
             if !text.isEmpty { Text(text).font(Typo.badgeValue) }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)

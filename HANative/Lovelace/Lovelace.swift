@@ -40,11 +40,13 @@ final class DashboardContext {
 /// tap_action / hold_action / double_tap_action handling.
 @MainActor
 enum Actions {
+    /// `source`: the card's pending key (`sourceKey`) – its spinner, also when the call runs after a confirmation.
     static func perform(_ action: JSON?, defaultAction: String, entityID: String?, store: HAStore, ctx: DashboardContext,
-                        icon: String? = nil) {
+                        icon: String? = nil, source: String? = nil) {
         let kind = action?["action"]?.string ?? defaultAction
+        let source = source ?? entityID ?? targetEntity(action) ?? action.map(stableHash) ?? kind
         let run = {
-            execute(kind: kind, action: action, entityID: entityID, icon: icon, store: store, ctx: ctx)
+            execute(kind: kind, action: action, entityID: entityID, icon: icon, source: source, store: store, ctx: ctx)
         }
         if let conf = action?["confirmation"], conf.bool != false, kind != "none", kind != "more-info" {
             let text = conf["text"]?.string ?? String(localized: "Are you sure?")
@@ -54,11 +56,12 @@ enum Actions {
         }
     }
 
-    private static func execute(kind: String, action: JSON?, entityID: String?, icon: String?, store: HAStore, ctx: DashboardContext) {
+    private static func execute(kind: String, action: JSON?, entityID: String?, icon: String?, source: String, store: HAStore,
+                                ctx: DashboardContext) {
         let target = action?["entity"]?.string ?? entityID
         switch kind {
         case "toggle":
-            if let id = target { store.toggle(store.entity(id)); haptic() }
+            if let id = target { store.toggle(store.entity(id), source: source); haptic() }
         case "more-info":
             if let id = target {
                 ctx.moreInfoIcon = target == entityID ? icon : nil
@@ -73,12 +76,36 @@ enum Actions {
             guard parts.count == 2 else { return }
             var data = (action?["data"] ?? action?["service_data"])?.object ?? [:]
             if let t = action?["target"]?.object { for (k, v) in t { data[k] = v } }
-            store.callService(parts[0], parts[1], data: data)
+            let label = (targetEntity(action) ?? entityID).flatMap { store.existingEntity($0)?.name } ?? svc
+            store.perform(parts[0], parts[1], data: data, source: source, label: label)
             haptic()
         case "url":
             if let u = action?["url_path"]?.string, let url = URL(string: u) { UIApplication.shared.open(url) }
         default: break
         }
+    }
+
+    /// Which card a call belongs to (its spinner): the card's entity, else the action's target entity, else a hash of the card.
+    static func sourceKey(_ config: JSON, entityID: String?) -> String {
+        entityID ?? targetEntity(config["tap_action"]) ?? targetEntity(config["hold_action"]) ?? stableHash(config)
+    }
+
+    /// The first entity an action targets (`target` / `data` / `service_data` `entity_id`).
+    private static func targetEntity(_ action: JSON?) -> String? {
+        guard let action else { return nil }
+        for e in [action["target"]?["entity_id"], action["data"]?["entity_id"], action["service_data"]?["entity_id"]] {
+            if let id = e?.string ?? e?.array?.first?.string { return id }
+        }
+        return nil
+    }
+
+    /// FNV-1a of the key-sorted JSON: the same config gives the same key across renders and launches.
+    private static func stableHash(_ j: JSON) -> String {
+        let enc = JSONEncoder()
+        enc.outputFormatting = .sortedKeys
+        var h: UInt64 = 0xcbf29ce484222325
+        for b in (try? enc.encode(j)) ?? Data() { h = (h ^ UInt64(b)) &* 0x100000001b3 }
+        return "card:" + String(h, radix: 16)
     }
 
     static func haptic() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }

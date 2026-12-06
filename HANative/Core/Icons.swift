@@ -158,6 +158,7 @@ struct EntityIcon: View {
             .font(.system(size: size * (narrow ? 0.55 : 0.45), weight: Icons.weight(symbol, default: .medium)))
             .symbolRenderingMode(narrow ? .monochrome : .hierarchical)
             .foregroundStyle(color)
+            .pendingIndicator()
             .frame(width: size, height: size)
             .background(Circle().fill(color.opacity(filled ? 0.2 : 0.12)))
     }

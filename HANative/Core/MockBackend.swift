@@ -24,6 +24,9 @@ final class MockBackend {
     var history: [String: [JSON]]
     /// Service calls received, oldest first.
     private(set) var calls: [String] = []
+    /// How `call_service` answers: at once, late, never (timeout) or with a HA error.
+    enum ServiceBehavior { case instant, delay(ms: Int), timeout, serverError(String) }
+    @ObservationIgnored var serviceBehavior: ServiceBehavior = .instant
 
     @ObservationIgnored private var entityHandlers: [Int: (JSON) -> Void] = [:]
     @ObservationIgnored private var templateSubs: [Int: (template: String, entity: String?, handler: (JSON) -> Void)] = [:]
@@ -139,7 +142,21 @@ final class MockBackend {
         case "energy/get_prefs":
             return ["energy_sources": [["type": "grid", "stat_energy_from": .string(Self.gridImport),
                                         "stat_energy_to": .string(Self.gridExport)]]]
-        case "call_service": return callService(msg)
+        case "call_service":
+            switch serviceBehavior {
+            case .instant: return callService(msg)
+            case .delay(let ms):
+                try await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
+                return callService(msg)
+            case .timeout:
+                // Logged but never applied: like a request that went out and got no answer.
+                calls.append(Self.callLine(msg) + " (timeout)")
+                try await Task.sleep(nanoseconds: 6_000_000_000)
+                throw HAError.timeout
+            case .serverError(let m):
+                calls.append(Self.callLine(msg) + " (error)")
+                throw HAError.server(m)
+            }
         case "supervisor/api", "supervisor/ingress/info", "supervisor/ingress/session": throw HAError.server("Nincs supervisor (mock)")
         default: return .null
         }
@@ -180,12 +197,8 @@ final class MockBackend {
     // MARK: - Services
 
     private func callService(_ msg: JSON) -> JSON {
-        let domain = msg["domain"]?.string ?? "", service = msg["service"]?.string ?? ""
-        var data = msg["service_data"]?.object ?? [:]
-        let target = msg["target"]?["entity_id"] ?? data.removeValue(forKey: "entity_id")
-        let ids = target?.array?.compactMap(\.string) ?? target?.string.map { [$0] } ?? []
-        let args = data.isEmpty ? "" : " " + data.keys.sorted().map { "\($0)=\(data[$0]!.displayString)" }.joined(separator: " ")
-        calls.append("\(domain).\(service) \(ids.joined(separator: ","))\(args)")
+        let (domain, service, ids, data) = Self.parseCall(msg)
+        calls.append(Self.callLine(msg))
 
         var diffs: [String: JSON] = [:]
         for id in ids {
@@ -215,7 +228,21 @@ final class MockBackend {
         return ["context": ["id": "mock"], "response": .null]
     }
 
-    private static let onStates: Set<String> = ["on", "open", "opening", "unlocked", "playing", "home", "heat", "cool", "auto"]
+    private static func parseCall(_ msg: JSON) -> (domain: String, service: String, ids: [String], data: [String: JSON]) {
+        var data = msg["service_data"]?.object ?? [:]
+        let target = msg["target"]?["entity_id"] ?? data.removeValue(forKey: "entity_id")
+        let ids = target?.array?.compactMap(\.string) ?? target?.string.map { [$0] } ?? []
+        return (msg["domain"]?.string ?? "", msg["service"]?.string ?? "", ids, data)
+    }
+
+    /// "light.toggle light.nappali brightness=80" – one row of the catalog's call log.
+    private static func callLine(_ msg: JSON) -> String {
+        let (domain, service, ids, data) = parseCall(msg)
+        let args = data.isEmpty ? "" : " " + data.keys.sorted().map { "\($0)=\(data[$0]!.displayString)" }.joined(separator: " ")
+        return "\(domain).\(service) \(ids.joined(separator: ","))\(args)"
+    }
+
+        private static let onStates: Set<String> = ["on", "open", "opening", "unlocked", "playing", "home", "heat", "cool", "auto"]
 
     /// Roughly what HA would do to the state – enough for controls to visibly react.
     static func apply(service: String, domain: String, id: String, state: String, attrs: [String: JSON],

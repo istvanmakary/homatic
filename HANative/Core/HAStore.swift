@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// One entity's live state. Views observe these individually, so a state change only re-renders its own cards.
 @Observable
@@ -87,6 +88,16 @@ struct LogbookEntry: Identifiable {
     }
 }
 
+/// A user action that failed – shown as a snackbar.
+struct ActionError: Identifiable, Equatable {
+    let id = UUID()
+    /// What was being done: usually the entity's name.
+    let title: String
+    let message: String
+    /// Off for catalog stories, so a screenshot never misses it.
+    var autoDismiss = true
+}
+
 struct DashboardInfo: Identifiable, Hashable {
     enum Kind: Hashable { case lovelace, music }
     var id: String { kind == .music ? "_music" : urlPath ?? "_default" }
@@ -114,6 +125,11 @@ final class HAStore {
     var musicPlayers: [String] = []
     var musicFavouriteButton: [String: String] = [:]
     @ObservationIgnored private(set) var music: MusicModel!
+    /// Action sources (see `Actions.sourceKey`) whose call has been running for over 300 ms: their card shows a spinner.
+    var slow: Set<String> = []
+    /// The last failed action (one snackbar at a time).
+    var toast: ActionError?
+    @ObservationIgnored private var inFlight: [String: Int] = [:]
 
     init(credentials: Credentials) {
         connection = HAConnection(credentials: credentials)
@@ -356,20 +372,55 @@ final class HAStore {
             .first { $0.attributes["user_id"]?.string == userID }?.name
     }
 
+    /// Fire-and-forget (sliders, music): no spinner, no error snackbar.
     func callService(_ domain: String, _ service: String, entityID: String? = nil, data: [String: JSON] = [:]) {
         Task { await connection.callService(domain, service, entityID: entityID, data: data) }
     }
 
-    func toggle(_ e: EntityModel) {
+    /// A user action: `source` shows a spinner once it runs over 300 ms (waiting for a connection included),
+    /// a failure becomes a snackbar titled `label`.
+    func run(source: String, label: String, _ op: @escaping @MainActor () async throws -> Void) {
+        inFlight[source, default: 0] += 1
+        Task {
+            let timer = Task {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                if !Task.isCancelled, inFlight[source, default: 0] > 0 { slow.insert(source) }
+            }
+            do {
+                try await op()
+            } catch {
+                toast = ActionError(title: label, message: error.localizedDescription)
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+            }
+            timer.cancel()
+            inFlight[source, default: 1] -= 1
+            if inFlight[source] == 0 {
+                inFlight[source] = nil
+                slow.remove(source)
+            }
+        }
+    }
+
+    /// A service call run as a user action (`run`); `source` defaults to the entity, `label` to its name.
+    func perform(_ domain: String, _ service: String, entityID: String? = nil, data: [String: JSON] = [:],
+                 source: String? = nil, label: String? = nil) {
+        let what = "\(domain).\(service)"
+        run(source: source ?? entityID ?? what, label: label ?? entityID.map { entity($0).name } ?? what) { [connection] in
+            try await connection.performService(domain, service, entityID: entityID, data: data)
+        }
+    }
+
+    func toggle(_ e: EntityModel, source: String? = nil) {
+        func call(_ domain: String, _ service: String) { perform(domain, service, entityID: e.id, source: source) }
         switch e.domain {
-        case "lock": callService("lock", e.state == "locked" ? "unlock" : "lock", entityID: e.id)
-        case "cover": callService("cover", "toggle", entityID: e.id)
-        case "button", "input_button": callService(e.domain, "press", entityID: e.id)
-        case "scene": callService("scene", "turn_on", entityID: e.id)
-        case "script": callService("script", "turn_on", entityID: e.id)
+        case "lock": call("lock", e.state == "locked" ? "unlock" : "lock")
+        case "cover": call("cover", "toggle")
+        case "button", "input_button": call(e.domain, "press")
+        case "scene": call("scene", "turn_on")
+        case "script": call("script", "turn_on")
         case "automation", "light", "switch", "fan", "input_boolean", "siren", "humidifier", "media_player":
-            callService(e.domain, "toggle", entityID: e.id)
-        default: callService("homeassistant", "toggle", entityID: e.id)
+            call(e.domain, "toggle")
+        default: call("homeassistant", "toggle")
         }
     }
 }

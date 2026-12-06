@@ -199,6 +199,7 @@ struct RootView: View {
             }
         }
         .environment(store)
+        .errorToast(store)
         .onAppear { store.start() }
         .onChange(of: store.dashboards) { _, list in
             guard tab.isEmpty else { return }

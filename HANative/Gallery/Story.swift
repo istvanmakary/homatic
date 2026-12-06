@@ -24,6 +24,11 @@ struct Story: Identifiable {
     var widths: [CGFloat] = [390]
     var templates: [String: JSON] = [:]
     var kind: Kind = .card
+    /// How the mock answers service calls (try the spinner / snackbar by tapping in the catalog).
+    var serviceBehavior: MockBackend.ServiceBehavior = .instant
+    /// Preset pending sources / snackbar – the screenshot runner can't tap.
+    var slow: Set<String> = []
+    var toast: ActionError?
 
     var id: String { Self.slug(group) + "-" + Self.slug(title) }
 
@@ -38,12 +43,32 @@ struct Story: Identifiable {
     }
 
     @MainActor func mock(_ v: Variant) -> MockBackend {
+        let m: MockBackend
         switch kind {
         case .card:
-            return MockBackend(states: v.states, templates: templates)
+            m = MockBackend(states: v.states, templates: templates)
         case .view(let fixture):
-            return (try? MockBackend.loadFixture(fixture)).map { MockBackend(fixture: $0) } ?? MockBackend()
+            m = (try? MockBackend.loadFixture(fixture)).map { MockBackend(fixture: $0) } ?? MockBackend()
         }
+        m.serviceBehavior = serviceBehavior
+        return m
+    }
+
+    /// Offline store on `mock`, with the preset pending / snackbar state.
+    @MainActor func store(_ mock: MockBackend) -> HAStore {
+        let s = HAStore(mock: mock)
+        s.slow = slow
+        s.toast = toast
+        return s
+    }
+
+    /// The same story with pending / snackbar presets and a service behaviour.
+    func with(behavior: MockBackend.ServiceBehavior = .instant, slow: Set<String> = [], toast: ActionError? = nil) -> Story {
+        var s = self
+        s.serviceBehavior = behavior
+        s.slow = slow
+        s.toast = toast
+        return s
     }
 }
 
