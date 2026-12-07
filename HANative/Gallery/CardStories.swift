@@ -1,0 +1,175 @@
+#if DEBUG
+import SwiftUI
+
+/// Catalog cases for the built-in cards beyond the basics (light, thermostat, alarm, lists, pictures, energy…) and the
+/// custom cards button-card / mini-graph-card / layout-card.
+@MainActor
+enum CardStories {
+    static var all: [Story] { dials + panels + lists + pictures + info + energy + custom + filters }
+
+    static func humidifier(_ state: String) -> JSON {
+        st(state, ["friendly_name": "Hálószoba párásító", "humidity": 50, "current_humidity": 44, "min_humidity": 30,
+                   "max_humidity": 70, "action": .string(state == "on" ? "humidifying" : "off")])
+    }
+
+    static func alarm(_ state: String, code: Bool = false) -> JSON {
+        var a: [String: JSON] = ["friendly_name": "Riasztó", "supported_features": 63]
+        if code { a["code_format"] = "number" }
+        return st(state, a)
+    }
+
+    static let dials: [Story] = [
+        Story("Light kártya", "Fényerő gyűrű", ["type": "light", "entity": "light.nappali"], variants: [
+            ("be", ["light.nappali": Stories.lightOn]), ("ki", ["light.nappali": Stories.lightOff]),
+            ("nem elérhető", ["light.nappali": Stories.unavailable]),
+            ("csak ki/be", ["light.nappali": st("on", ["friendly_name": "Nappali lámpa", "supported_color_modes": ["onoff"]])]),
+        ]),
+        Story("Termosztát kártya", "Fűtés", ["type": "thermostat", "entity": "climate.nappali"], variants: [
+            ("fűt", ["climate.nappali": Stories.climate("heat", action: "heating")]),
+            ("tétlen", ["climate.nappali": Stories.climate("heat", action: "idle", current: 22.4)]),
+            ("ki", ["climate.nappali": Stories.climate("off", action: "off")]),
+            ("nem elérhető", ["climate.nappali": st("unavailable", ["friendly_name": "Nappali termosztát"])]),
+        ]),
+        Story("Termosztát kártya", "Párásító", ["type": "humidifier", "entity": "humidifier.halo"], variants: [
+            ("be", ["humidifier.halo": humidifier("on")]), ("ki", ["humidifier.halo": humidifier("off")]),
+        ]),
+    ]
+
+    static let panels: [Story] = [
+        Story("Riasztó", "Alarm panel", ["type": "alarm-panel", "entity": "alarm_control_panel.otthon"], variants: [
+            ("hatástalanítva", ["alarm_control_panel.otthon": alarm("disarmed")]),
+            ("élesítve", ["alarm_control_panel.otthon": alarm("armed_away")]),
+            ("riaszt", ["alarm_control_panel.otthon": alarm("triggered")]),
+        ]),
+        Story("Riasztó", "Alarm panel kóddal", ["type": "alarm-panel", "entity": "alarm_control_panel.otthon",
+                                                "states": ["arm_home", "arm_away", "arm_night"]],
+              states: ["alarm_control_panel.otthon": alarm("disarmed", code: true)]),
+    ]
+
+    static let lists: [Story] = [
+        Story("Listák", "Teendőlista", ["type": "todo-list", "entity": "todo.bevasarlas"],
+              states: ["todo.bevasarlas": st("3", ["friendly_name": "Bevásárlólista"])]),
+        Story("Listák", "Naptár", ["type": "calendar", "entities": ["calendar.csalad"]],
+              states: ["calendar.csalad": st("off", ["friendly_name": "Család"])]),
+        Story("Listák", "Napló", ["type": "logbook", "entities": ["lock.bejarat", "binary_sensor.bejarati_ajto"], "hours_to_show": 24],
+              states: Stories.home),
+    ]
+
+    static let pictures: [Story] = [
+        Story("Képek", "Picture", ["type": "picture", "image": "/local/demo.jpg"], states: [:]),
+        Story("Képek", "Picture elements", ["type": "picture-elements", "image": "/local/alaprajz.png", "title": "Földszint",
+                                            "elements": [
+                                                ["type": "state-icon", "entity": "light.nappali", "style": ["top": "35%", "left": "25%"]],
+                                                ["type": "state-label", "entity": "sensor.nappali_homerseklet", "style": ["top": "60%", "left": "25%"]],
+                                                ["type": "state-badge", "entity": "sensor.nappali_paratartalom", "style": ["top": "45%", "left": "70%"]],
+                                                ["type": "conditional", "conditions": [["entity": "binary_sensor.bejarati_ajto", "state": "on"]],
+                                                 "elements": [["type": "icon", "icon": "mdi:door-open", "style": ["top": "80%", "left": "85%"]]]],
+                                            ]],
+              states: Stories.home),
+    ]
+
+    static let info: [Story] = [
+        Story("Info kártyák", "Óra", ["type": "clock", "clock_size": "medium", "show_seconds": true], states: [:]),
+        Story("Info kártyák", "Óra nagy", ["type": "clock", "clock_size": "large", "title": "Budapest"], states: [:]),
+        Story("Info kártyák", "Sensor grafikonnal", ["type": "sensor", "entity": "sensor.nappali_homerseklet", "graph": "line"],
+              states: Stories.home),
+        Story("Info kártyák", "Sensor grafikon nélkül", ["type": "sensor", "entity": "sensor.haz_fogyasztas"], states: Stories.home),
+        Story("Info kártyák", "Statistic (hónap)", ["type": "statistic", "entity": "sensor.napi_energia", "stat_type": "change",
+                                                    "period": ["calendar": ["period": "month"]]], states: Stories.home),
+        Story("Info kártyák", "Statistic (átlag ma)", ["type": "statistic", "entity": "sensor.nappali_homerseklet", "stat_type": "mean"],
+              states: Stories.home),
+        Story("Info kártyák", "Növény", ["type": "plant-status", "entity": "plant.monstera"], variants: [
+            ("rendben", ["plant.monstera": st("ok", ["friendly_name": "Monstera", "moisture": 42, "temperature": 21.5, "conductivity": 640,
+                                                    "brightness": 1800, "battery": 88])]),
+            ("száraz", ["plant.monstera": st("problem", ["friendly_name": "Monstera", "moisture": 8, "temperature": 21.5,
+                                                         "conductivity": 640, "brightness": 1800, "battery": 88,
+                                                         "problem": "moisture low"])]),
+        ]),
+        {
+            var s = Story("Info kártyák", "Terület", ["type": "area", "area": "nappali"],
+                          states: Stories.home.merging(["binary_sensor.nappali_mozgas":
+                                                            st("on", ["friendly_name": "Nappali mozgás", "device_class": "motion"])]) { $1 })
+            s.areas = [["area_id": "nappali", "name": "Nappali"]]
+            s.registry = ["light.nappali", "light.konyha", "switch.kavefozo", "sensor.nappali_homerseklet", "sensor.nappali_paratartalom",
+                          "binary_sensor.nappali_mozgas"].map { ["ei": .string($0), "ai": "nappali"] }
+            return s
+        }(),
+        Story("Info kártyák", "Térkép", ["type": "map", "entities": ["person.istvan", "zone.home"]],
+              states: ["person.istvan": st("not_home", ["friendly_name": "István", "latitude": 47.4979, "longitude": 19.0402]),
+                       "zone.home": st("0", ["friendly_name": "Otthon", "latitude": 47.52, "longitude": 19.08, "radius": 300])]),
+        Story("Info kártyák", "Térkép hely nélkül", ["type": "map", "entities": ["person.istvan"]],
+              states: ["person.istvan": st("home", ["friendly_name": "István"])]),
+        Story("Info kártyák", "Iframe érvénytelen cím", ["type": "iframe", "url": "javascript:alert(1)", "title": "Weboldal"], states: [:]),
+    ]
+
+    static let energy: [Story] = [
+        Story("Energia", "Időszak választó", ["type": "energy-date-selection"], states: [:]),
+        Story("Energia", "Fogyasztás grafikon", ["type": "energy-usage-graph"], states: [:]),
+        Story("Energia", "Napelem grafikon", ["type": "energy-solar-graph"], states: [:]),
+        Story("Energia", "Gáz grafikon", ["type": "energy-gas-graph"], states: [:]),
+        Story("Energia", "Víz grafikon", ["type": "energy-water-graph"], states: [:]),
+        Story("Energia", "Források táblázat", ["type": "energy-sources-table"], states: [:]),
+        Story("Energia", "Energiaáramlás", ["type": "energy-distribution"], states: [:]),
+        Story("Energia", "Saját napelem-felhasználás", ["type": "energy-solar-consumed-gauge"], states: [:]),
+        Story("Energia", "Önellátás", ["type": "energy-self-sufficiency-gauge"], states: [:]),
+        Story("Energia", "Alacsony szén-dioxid", ["type": "energy-carbon-consumed-gauge"], variants: [
+            ("van CO2 adat", ["sensor.co2_signal_grid_fossil_fuel_percentage": st("38", ["friendly_name": "Fosszilis arány",
+                                                                                            "unit_of_measurement": "%"])]),
+            ("nincs CO2 adat", [:]),
+        ]),
+        Story("Energia", "Eszközök", ["type": "energy-devices-graph"], states: [:]),
+        Story("Energia", "Eszközök részletes", ["type": "energy-devices-detail-graph"], states: [:]),
+    ]
+
+    static let custom: [Story] = [
+        Story("Custom kártyák", "button-card", ["type": "custom:button-card", "entity": "light.nappali", "show_state": true,
+                                                "show_label": true, "label": "Nappali"], variants: [
+            ("be", ["light.nappali": Stories.lightOn]), ("ki", ["light.nappali": Stories.lightOff]),
+        ]),
+        Story("Custom kártyák", "button-card állapot szerint", ["type": "custom:button-card", "entity": "lock.bejarat", "color_type": "card",
+                                                                "state": [["value": "locked", "color": "green", "icon": "mdi:lock", "name": "Zárva"],
+                                                                          ["value": "unlocked", "color": "red", "icon": "mdi:lock-open", "name": "Nyitva"]]],
+              variants: [("zárva", ["lock.bejarat": Stories.lock("locked")]), ("nyitva", ["lock.bejarat": Stories.lock("unlocked")])]),
+        Story("Custom kártyák", "button-card JS sablon", ["type": "custom:button-card", "entity": "switch.kavefozo",
+                                                          "name": "[[[ return entity.state ]]]"],
+              states: ["switch.kavefozo": Stories.sw]),
+        Story("Custom kártyák", "mini-graph-card", ["type": "custom:mini-graph-card", "entities": ["sensor.nappali_homerseklet"],
+                                                    "hours_to_show": 24], states: Stories.home),
+        Story("Custom kártyák", "mini-graph-card több vonal", ["type": "custom:mini-graph-card", "name": "Hőmérséklet",
+                                                               "entities": [["entity": "sensor.nappali_homerseklet", "name": "Bent"],
+                                                                            ["entity": "sensor.kinti", "name": "Kint", "color": "#2196f3"]]],
+              states: Stories.home.merging(["sensor.kinti": Stories.temp("4.2", name: "Kinti hőmérséklet")]) { $1 }),
+        Story("Custom kártyák", "layout-card rács", ["type": "custom:layout-card", "layout_type": "custom:grid-layout",
+                                                     "layout": ["grid-template-columns": "1fr 1fr"],
+                                                     "cards": [["type": "tile", "entity": "light.nappali"], ["type": "tile", "entity": "light.konyha"],
+                                                               ["type": "tile", "entity": "switch.kavefozo"], ["type": "tile", "entity": "lock.bejarat"]]],
+              states: Stories.home),
+        Story("Custom kártyák", "layout-card vízszintes", ["type": "custom:layout-card", "layout_type": "custom:horizontal-layout",
+                                                          "cards": [["type": "button", "entity": "light.nappali"], ["type": "button", "entity": "switch.kavefozo"]]],
+              states: Stories.home),
+    ]
+
+    static let filters: [Story] = [
+        Story("Szűrők", "Entity filter (state)", ["type": "entity-filter",
+                                                  "entities": ["light.nappali", "light.konyha", "switch.kavefozo"],
+                                                  "conditions": [["condition": "state", "state": "on"]],
+                                                  "card": ["type": "glance", "title": "Bekapcsolva"]],
+              states: Stories.home),
+        Story("Szűrők", "Entity filter (régi state_filter)", ["type": "entity-filter",
+                                                              "entities": ["sensor.zar_akku", "sensor.nappali_paratartalom"],
+                                                              "state_filter": [["operator": "<", "value": 30]]],
+              states: Stories.home),
+        Story("Szűrők", "Entity filter üres", ["type": "entity-filter", "entities": ["light.konyha"],
+                                                "conditions": [["condition": "state", "state": "on"]]],
+              states: Stories.home),
+        Story("Szűrők", "Auto-entities show_empty: false, van találat",
+              ["type": "custom:auto-entities", "show_empty": false, "card": ["type": "entities", "title": "Égő lámpák"],
+               "filter": ["template": "{{ states.light | selectattr('state','eq','on') | map(attribute='entity_id') | list }}"]],
+              states: Stories.home,
+              templates: ["{{ states.light | selectattr('state','eq','on') | map(attribute='entity_id') | list }}": ["light.nappali"]]),
+        Story("Szűrők", "Statistics graph oszlop", ["type": "statistics-graph", "title": "Energia (7 nap)", "entities": ["sensor.napi_energia"],
+                                                    "chart_type": "bar", "period": "day", "days_to_show": 7, "stat_types": ["change"]],
+              states: Stories.home),
+    ]
+}
+#endif

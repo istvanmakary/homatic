@@ -12,6 +12,11 @@ enum GalleryLaunch {
         if let f = env["HA_FIXTURE"], !f.isEmpty { return .fixture(f) }
         if let s = env["HA_STORY"], !s.isEmpty { return s == "list" ? .list : .story(s) }
         if env["HA_GALLERY"] == "1" { return .gallery }
+        // On a phone (no launch env from the home screen): a fixture name in Documents/fixtures/launch.txt, empty = off.
+        let launch = MockBackend.fixturesDirectory.appendingPathComponent("launch.txt")
+        if let f = try? String(contentsOf: launch, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines), !f.isEmpty {
+            return .fixture(f)
+        }
         return nil
     }()
 

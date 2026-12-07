@@ -62,6 +62,7 @@ struct StatPoint {
 struct LogbookEntry: Identifiable {
     let id = UUID()
     let when: Date
+    let entityID: String?
     let state: String?
     let message: String?
     let contextUserID: String?
@@ -76,6 +77,7 @@ struct LogbookEntry: Identifiable {
     init?(_ j: JSON) {
         guard let t = j["when"]?.double else { return nil }
         when = Date(timeIntervalSince1970: t)
+        entityID = j["entity_id"]?.string
         state = j["state"]?.string
         message = j["message"]?.string
         contextUserID = j["context_user_id"]?.string

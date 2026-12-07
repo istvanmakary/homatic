@@ -85,7 +85,7 @@ enum Stories {
 
     // MARK: - Cases
 
-    static var handWritten: [Story] { tiles + mushroom + simpleCards + layout + visibility + templates + graphs + feedback + misc }
+    static var handWritten: [Story] { tiles + mushroom + simpleCards + layout + visibility + templates + graphs + feedback + misc + CardStories.all }
 
     static let tiles: [Story] = [
         Story("Tile", "Lámpa", ["type": "tile", "entity": "light.nappali"], variants: [

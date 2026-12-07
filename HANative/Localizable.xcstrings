@@ -3780,6 +3780,516 @@
           }
         }
       }
+    },
+    "Add item" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Új elem"
+          }
+        }
+      }
+    },
+    "All day" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egész nap"
+          }
+        }
+      }
+    },
+    "Arm away" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Távol"
+          }
+        }
+      }
+    },
+    "Arm home" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthon"
+          }
+        }
+      }
+    },
+    "Arm night" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éjszaka"
+          }
+        }
+      }
+    },
+    "Arm vacation" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szabadság"
+          }
+        }
+      }
+    },
+    "Back to now" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vissza a mostra"
+          }
+        }
+      }
+    },
+    "Battery" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akkumulátor"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Változás"
+          }
+        }
+      }
+    },
+    "Completed (%lld)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kész (%lld)"
+          }
+        }
+      }
+    },
+    "Custom bypass" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyéni kiiktatás"
+          }
+        }
+      }
+    },
+    "Device usage" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszközök fogyasztása"
+          }
+        }
+      }
+    },
+    "Disarm" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hatástalanítás"
+          }
+        }
+      }
+    },
+    "Energy usage" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energiafelhasználás"
+          }
+        }
+      }
+    },
+    "From battery" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akkumulátorból"
+          }
+        }
+      }
+    },
+    "From grid" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hálózatból"
+          }
+        }
+      }
+    },
+    "Gas" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gáz"
+          }
+        }
+      }
+    },
+    "Gas consumption" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gázfogyasztás"
+          }
+        }
+      }
+    },
+    "Grid" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hálózat"
+          }
+        }
+      }
+    },
+    "Home consumption" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthoni fogyasztás"
+          }
+        }
+      }
+    },
+    "Invalid address" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Érvénytelen cím"
+          }
+        }
+      }
+    },
+    "Logbook" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napló"
+          }
+        }
+      }
+    },
+    "Low-carbon energy consumed" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alacsony szén-dioxid-kibocsátású energia"
+          }
+        }
+      }
+    },
+    "Maximum" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum"
+          }
+        }
+      }
+    },
+    "Minimum" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimum"
+          }
+        }
+      }
+    },
+    "Month" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hónap"
+          }
+        }
+      }
+    },
+    "No events" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs esemény"
+          }
+        }
+      }
+    },
+    "No location to show" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs megjeleníthető hely"
+          }
+        }
+      }
+    },
+    "No upcoming events" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs közelgő esemény"
+          }
+        }
+      }
+    },
+    "Not set up in the Energy settings" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs beállítva az Energia beállításokban"
+          }
+        }
+      }
+    },
+    "Nothing to do" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs teendő"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Időszak"
+          }
+        }
+      }
+    },
+    "Self-consumed solar energy" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saját felhasználású napenergia"
+          }
+        }
+      }
+    },
+    "Self-sufficiency" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önellátás"
+          }
+        }
+      }
+    },
+    "Solar" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napelem"
+          }
+        }
+      }
+    },
+    "Solar production" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napelem termelés"
+          }
+        }
+      }
+    },
+    "To battery" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akkumulátorba"
+          }
+        }
+      }
+    },
+    "To grid" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hálózatba"
+          }
+        }
+      }
+    },
+    "Tomorrow" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holnap"
+          }
+        }
+      }
+    },
+    "Water" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Víz"
+          }
+        }
+      }
+    },
+    "Water consumption" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vízfogyasztás"
+          }
+        }
+      }
+    },
+    "Week" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hét"
+          }
+        }
+      }
+    },
+    "Year" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Év"
+          }
+        }
+      }
+    },
+    "this month" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ebben a hónapban"
+          }
+        }
+      }
+    },
+    "this week" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ezen a héten"
+          }
+        }
+      }
+    },
+    "this year" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ebben az évben"
+          }
+        }
+      }
+    },
+    "today" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ma"
+          }
+        }
+      }
+    },
+    "Humidifying" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Párásít"
+          }
+        }
+      }
+    },
+    "Drying" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szárít"
+          }
+        }
+      }
+    },
+    "Idle" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tétlen"
+          }
+        }
+      }
+    },
+    "Energy distribution" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energiaáramlás"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

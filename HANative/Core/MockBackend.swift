@@ -22,6 +22,10 @@ final class MockBackend {
     var templates: [String: JSON]
     /// Recorded history (fixtures), already shifted to `Date.current`: entity_id → [{s, lu, a?}].
     var history: [String: [JSON]]
+    /// `config/area_registry/list` rows ({area_id, name, picture?}).
+    var areas: [JSON]
+    /// To-do lists: entity_id → items ({uid, summary, status, due?}). Unlisted lists get a few generated items.
+    var todoItems: [String: [JSON]] = [:]
     /// Service calls received, oldest first.
     private(set) var calls: [String] = []
     /// How `call_service` answers: at once, late, never (timeout) or with a HA error.
@@ -33,9 +37,11 @@ final class MockBackend {
     @ObservationIgnored private var entityHandlers: [Int: (JSON) -> Void] = [:]
     @ObservationIgnored private var templateSubs: [Int: (template: String, entity: String?, handler: (JSON) -> Void)] = [:]
     @ObservationIgnored private var nextID = 1
+    @ObservationIgnored private var lastBrightness: [String: JSON] = [:]
 
     init(states: [String: JSON] = [:], dashboards: [String: JSON] = [:], dashboardList: [JSON]? = nil,
-         sidebar: JSON? = nil, registry: [JSON] = [], templates: [String: JSON] = [:], history: [String: [JSON]] = [:]) {
+         sidebar: JSON? = nil, registry: [JSON] = [], templates: [String: JSON] = [:], history: [String: [JSON]] = [:],
+         areas: [JSON] = []) {
         self.states = Self.normalize(states)
         self.dashboards = dashboards
         self.dashboardList = dashboardList ?? dashboards.keys.sorted().filter { $0 != "lovelace" }.map {
@@ -45,6 +51,7 @@ final class MockBackend {
         self.registry = registry
         self.templates = templates
         self.history = history
+        self.areas = areas
     }
 
     /// Missing lc / lu → an hour ago, so "last changed" texts are stable.
@@ -64,10 +71,14 @@ final class MockBackend {
 
     /// Real-data snapshots (`scripts/fixture.mjs`) live next to the project, not in the bundle: they hold home state
     /// and must never ship. Read straight from the source tree – works in the simulator and in Xcode previews.
-    static var fixturesDirectory: URL {
-        URL(fileURLWithPath: #filePath)
+    /// On a phone the source tree isn't there: fixtures copied into the app's Documents/fixtures
+    /// (`xcrun devicectl device copy to --domain-type appDataContainer …`) are used instead.
+    nonisolated static var fixturesDirectory: URL {
+        let source = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("fixtures")
+        if FileManager.default.fileExists(atPath: source.path) { return source }
+        return URL.documentsDirectory.appendingPathComponent("fixtures")
     }
 
     static func fixtureNames() -> [String] {
@@ -105,10 +116,77 @@ final class MockBackend {
         self.init(states: states, dashboards: fixture["dashboards"]?.object ?? [:],
                   dashboardList: fixture["dashboard_list"]?.array, sidebar: fixture["sidebar"],
                   registry: fixture["registry"]?.array ?? [], templates: fixture["templates"]?.object ?? [:],
-                  history: history)
+                  history: history, areas: fixture["areas"]?.array ?? [])
     }
 
     /// A gradient picture written once to tmp – stands in for camera stills and entity pictures.
+    /// Offline stand-in for a server picture: a floor plan for plan-like paths, a landscape for other `/local` images,
+    /// else the gradient.
+    static func placeholder(for path: String) -> String {
+        let p = path.lowercased()
+        if ["alaprajz", "floor", "plan"].contains(where: p.contains) { return floorPlanImage }
+        if p.hasPrefix("/local/") || p.hasPrefix("/media/") { return landscapeImage }
+        return placeholderImage
+    }
+
+    private static func renderOnce(_ name: String, _ size: CGSize, _ draw: (CGContext, CGSize) -> Void) -> String {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        if !FileManager.default.fileExists(atPath: url.path) {
+            let img = UIGraphicsImageRenderer(size: size).image { draw($0.cgContext, size) }
+            try? img.pngData()?.write(to: url)
+        }
+        return url.absoluteString
+    }
+
+    /// A simple flat: living room, kitchen, bedroom, bathroom, hall – walls, doors and room names.
+    static let floorPlanImage: String = renderOnce("mock-floorplan-v1.png", CGSize(width: 800, height: 450)) { ctx, size in
+        UIColor(red: 0.93, green: 0.92, blue: 0.89, alpha: 1).setFill()
+        ctx.fill(CGRect(origin: .zero, size: size))
+        let rooms: [(String, CGRect, UIColor)] = [
+            ("Nappali", CGRect(x: 30, y: 30, width: 380, height: 250), UIColor(red: 0.98, green: 0.95, blue: 0.86, alpha: 1)),
+            ("Konyha", CGRect(x: 410, y: 30, width: 200, height: 170), UIColor(red: 0.90, green: 0.95, blue: 0.90, alpha: 1)),
+            ("Fürdő", CGRect(x: 610, y: 30, width: 160, height: 170), UIColor(red: 0.88, green: 0.93, blue: 0.98, alpha: 1)),
+            ("Előszoba", CGRect(x: 30, y: 280, width: 380, height: 140), UIColor(red: 0.95, green: 0.93, blue: 0.90, alpha: 1)),
+            ("Hálószoba", CGRect(x: 410, y: 200, width: 360, height: 220), UIColor(red: 0.95, green: 0.90, blue: 0.95, alpha: 1)),
+        ]
+        for (name, r, color) in rooms {
+            color.setFill(); ctx.fill(r)
+            let label = NSAttributedString(string: name, attributes: [.font: UIFont.systemFont(ofSize: 20, weight: .semibold),
+                                                                       .foregroundColor: UIColor(white: 0.45, alpha: 1)])
+            label.draw(at: CGPoint(x: r.minX + 14, y: r.maxY - 34))
+        }
+        UIColor(white: 0.25, alpha: 1).setStroke()
+        ctx.setLineWidth(8)
+        ctx.stroke(CGRect(x: 30, y: 30, width: 740, height: 390))
+        ctx.setLineWidth(5)
+        for (name, r, _) in rooms where name != "Nappali" { ctx.stroke(r) }
+        // Doors: gaps in the walls.
+        UIColor(red: 0.93, green: 0.92, blue: 0.89, alpha: 1).setStroke()
+        ctx.setLineWidth(7)
+        for (a, b) in [((150, 280), (210, 280)), ((410, 90), (410, 140)), ((520, 200), (580, 200)), ((410, 300), (410, 350)), ((60, 420), (130, 420))] {
+            ctx.move(to: CGPoint(x: a.0, y: a.1)); ctx.addLine(to: CGPoint(x: b.0, y: b.1)); ctx.strokePath()
+        }
+    }
+
+    /// Sky, sun, two hills – reads as "a photo" without being one.
+    static let landscapeImage: String = renderOnce("mock-landscape-v1.png", CGSize(width: 800, height: 450)) { ctx, size in
+        let sky = CGGradient(colorsSpace: nil, colors: [UIColor(red: 0.42, green: 0.65, blue: 0.95, alpha: 1).cgColor,
+                                                       UIColor(red: 0.85, green: 0.92, blue: 1, alpha: 1).cgColor] as CFArray, locations: [0, 1])!
+        ctx.drawLinearGradient(sky, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+        UIColor(red: 1, green: 0.85, blue: 0.35, alpha: 1).setFill()
+        ctx.fillEllipse(in: CGRect(x: 580, y: 60, width: 110, height: 110))
+        for (color, top, phase) in [(UIColor(red: 0.45, green: 0.70, blue: 0.40, alpha: 1), 260.0, 0.0),
+                                    (UIColor(red: 0.30, green: 0.55, blue: 0.30, alpha: 1), 320.0, 2.0)] {
+            color.setFill()
+            ctx.move(to: CGPoint(x: 0, y: size.height))
+            for x in stride(from: 0.0, through: Double(size.width), by: 10) {
+                ctx.addLine(to: CGPoint(x: x, y: top + 35 * sin(x / 140 + phase)))
+            }
+            ctx.addLine(to: CGPoint(x: size.width, y: size.height))
+            ctx.fillPath()
+        }
+    }
+
     static let placeholderImage: String = {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("mock-picture.png")
         if !FileManager.default.fileExists(atPath: url.path) {
@@ -143,7 +221,15 @@ final class MockBackend {
         case "logbook/get_events": return logbookResponse(msg)
         case "energy/get_prefs":
             return ["energy_sources": [["type": "grid", "stat_energy_from": .string(Self.gridImport),
-                                        "stat_energy_to": .string(Self.gridExport)]]]
+                                        "stat_energy_to": .string(Self.gridExport)],
+                                       ["type": "solar", "stat_energy_from": .string(Self.solar)],
+                                       ["type": "gas", "stat_energy_from": .string(Self.gas)],
+                                       ["type": "water", "stat_energy_from": .string(Self.water)]],
+                    "device_consumption": .array(Self.devices.map { ["stat_consumption": .string($0.0), "name": .string($0.1)] })]
+        case "todo/item/list":
+            return ["items": .array(todoList(msg["entity_id"]?.string ?? ""))]
+        case "config/area_registry/list": return .array(areas)
+        case "config/device_registry/list": return []
         case "call_service":
             switch serviceBehavior {
             case .instant: return callService(msg)
@@ -203,6 +289,21 @@ final class MockBackend {
     private func callService(_ msg: JSON) -> JSON {
         var (domain, service, ids, data) = Self.parseCall(msg)
         calls.append(Self.callLine(msg))
+        if domain == "calendar", service == "get_events" {
+            return ["context": ["id": "mock"], "response": .object(Dictionary(uniqueKeysWithValues: ids.map { ($0, ["events": .array(Self.events($0))]) }))]
+        }
+        if domain == "todo", let id = ids.first {
+            var list = todoList(id)
+            if service == "add_item", let text = data["item"]?.string {
+                list.append(["uid": .string("mock-\(list.count + 1)"), "summary": .string(text), "status": "needs_action"])
+            } else if service == "update_item", let uid = data["item"]?.string, let i = list.firstIndex(where: { $0["uid"]?.string == uid }) {
+                var o = list[i].object ?? [:]
+                if let st = data["status"] { o["status"] = st }
+                list[i] = .object(o)
+            }
+            todoItems[id] = list
+            data = ["open": .number(Double(list.filter { $0["status"]?.string != "completed" }.count))]
+        }
         // Grouping touches every member, not just the target.
         var groups: [String: JSON] = [:]
         if domain == "media_player", service == "join" || service == "unjoin" {
@@ -216,6 +317,13 @@ final class MockBackend {
             let oldState = cur["s"]?.string ?? "unknown"
             let oldAttrs = cur["a"]?.object ?? [:]
             var (s, a) = Self.apply(service: service, domain: domain, id: id, state: oldState, attrs: oldAttrs, data: data)
+            // Like HA: a light turned back on without a brightness comes back at its last one, not full.
+            if id.hasPrefix("light.") {
+                if let b = oldAttrs["brightness"], !b.isNull { lastBrightness[id] = b }
+                if oldState != "on", s == "on", data["brightness"] == nil, data["brightness_pct"] == nil, let b = lastBrightness[id] {
+                    a["brightness"] = b
+                }
+            }
             if let g = groups[id] { s = oldState; a = oldAttrs; a["group_members"] = g }
             guard s != oldState || a != oldAttrs else { continue }
             let now = JSON.number(Date.current.timeIntervalSince1970.rounded())
@@ -366,6 +474,11 @@ final class MockBackend {
         case "select_option": if let o = data["option"]?.string { s = o }
         case "set_value": if let v = data["value"]?.string { s = v }
         case "press": s = ISO8601DateFormatter().string(from: Date.current)
+        case "alarm_arm_home", "alarm_arm_away", "alarm_arm_night", "alarm_arm_vacation", "alarm_arm_custom_bypass":
+            s = "armed_" + service.dropFirst("alarm_arm_".count)
+        case "alarm_disarm": s = "disarmed"
+        case "set_humidity": if let h = data["humidity"] { a["humidity"] = h }
+        case "add_item", "update_item": if let n = data["open"]?.double { s = String(Int(n)) }
         default: break
         }
         return (s, a)
@@ -409,6 +522,52 @@ final class MockBackend {
 
     static let gridImport = "sensor.mock_grid_import"
     static let gridExport = "sensor.mock_grid_export"
+    static let solar = "sensor.mock_solar"
+    static let gas = "sensor.mock_gas"
+    static let water = "sensor.mock_water"
+    static let devices = [("sensor.mock_device_washer", "Mosógép"), ("sensor.mock_device_fridge", "Hűtő"), ("sensor.mock_device_tv", "TV")]
+
+    /// The energy mocks' hourly rate at `ts` (solar follows the sun, the rest a gentle daily rhythm).
+    private static func energyRate(_ id: String, at ts: TimeInterval) -> Double? {
+        let hour = Double(Calendar.current.component(.hour, from: Date(timeIntervalSince1970: ts)))
+        switch id {
+        case solar: return max(0, sin(.pi * (hour - 6.5) / 11)) * 1.6
+        // Export only while the sun shines: part of the solar production.
+        case gridExport: return max(0, sin(.pi * (hour - 6.5) / 11)) * 0.6
+        case gas: return 0.08 + (hour < 7 || hour > 20 ? 0.12 : 0.04)
+        case water: return (7...9).contains(hour) || (18...21).contains(hour) ? 22 : 3
+        case devices[0].0: return (10...12).contains(hour) ? 0.7 : 0
+        case devices[1].0: return 0.06
+        case devices[2].0: return (19...23).contains(hour) ? 0.12 : 0.005
+        default: return nil
+        }
+    }
+
+    /// A few to-do items for lists the fixture doesn't define.
+    private func todoList(_ id: String) -> [JSON] {
+        if let l = todoItems[id] { return l }
+        return [["uid": "1", "summary": "Tej", "status": "needs_action"],
+                ["uid": "2", "summary": "Kenyér", "status": "needs_action", "due": .string(Self.dayString(1))],
+                ["uid": "3", "summary": "Mosogatószer", "status": "needs_action"],
+                ["uid": "4", "summary": "Tojás", "status": "completed"]]
+    }
+
+    private static func dayString(_ offset: Int) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: Calendar.current.date(byAdding: .day, value: offset, to: Date.current) ?? Date.current)
+    }
+
+    /// Calendar events relative to today: this evening, tomorrow morning, an all-day one, later in the week.
+    private static func events(_ calendar: String) -> [JSON] {
+        let day = Calendar.current.startOfDay(for: Date.current)
+        let f = ISO8601DateFormatter()
+        func at(_ d: Int, _ h: Double) -> JSON { .string(f.string(from: day.addingTimeInterval(Double(d) * 86400 + h * 3600))) }
+        return [["summary": "Edzés", "start": at(0, 18), "end": at(0, 19.5), "location": "Sportcsarnok"],
+                ["summary": "Szemétszállítás", "start": at(1, 7), "end": at(1, 7.5)],
+                ["summary": "Anna születésnapja", "start": .string(dayString(2)), "end": .string(dayString(3))],
+                ["summary": "Fogorvos", "start": at(4, 10), "end": at(4, 11)]]
+    }
 
     private static func date(_ j: JSON?) -> Date? {
         guard let s = j?.string else { return nil }
@@ -524,7 +683,7 @@ final class MockBackend {
             let a = st?["a"]
             let counter = ["total", "total_increasing"].contains(a?["state_class"]?.string ?? "")
                 || ["kWh", "Wh", "m³", "L"].contains(a?["unit_of_measurement"]?.string ?? "")
-                || id == Self.gridImport || id == Self.gridExport
+                || id == Self.gridImport || id == Self.gridExport || Self.energyRate(id, at: 0) != nil
             let base = st?["s"]?.double ?? 20
             var t = cal.dateInterval(of: unit, for: start)?.start ?? start
             var rows: [JSON] = [], sum = 0.0
@@ -532,7 +691,14 @@ final class MockBackend {
                 let next = period == "5minute" ? t.addingTimeInterval(300) : cal.date(byAdding: unit, value: 1, to: t)!
                 let ts = t.timeIntervalSince1970
                 var row: [String: JSON] = ["start": .number(ts * 1000), "end": .number(next.timeIntervalSince1970 * 1000)]
-                if counter {
+                if Self.energyRate(id, at: ts) != nil {
+                    // Sum of the hourly rates across the bar (day / month bars add up their hours).
+                    var change = 0.0, h = ts
+                    while h < next.timeIntervalSince1970 { change += Self.energyRate(id, at: h) ?? 0; h += 3600 }
+                    change = (change * 100).rounded() / 100
+                    sum += change
+                    row["change"] = .number(change); row["sum"] = .number(sum); row["state"] = .number(sum)
+                } else if counter {
                     let hours = next.timeIntervalSince(t) / 3600
                     let rate = id == Self.gridExport ? 0.25 : 0.4 + 0.3 * Self.seed(id)
                     let change = ((rate * hours * (1 + 0.5 * sin(ts / 30000 + Self.seed(id) * 6))) * 100).rounded() / 100

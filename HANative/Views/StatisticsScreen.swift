@@ -165,8 +165,15 @@ struct StatisticsScreen: View {
         if !meas.isEmpty {
             Section("Measurements") { measurementChart(meas) }
         }
-        if !counters.isEmpty {
-            Section(range.changePeriod.title) { counterChart(counters) }
+        // One bar chart per unit: kWh next to litres would flatten one of them.
+        let units = counters.reduce(into: [String]()) { acc, id in
+            let u = store.entity(id).unit ?? ""
+            if !acc.contains(u) { acc.append(u) }
+        }
+        ForEach(units, id: \.self) { u in
+            Section(units.count > 1 && !u.isEmpty ? "\(range.changePeriod.title) · \(u)" : range.changePeriod.title) {
+                counterChart(counters.filter { (store.entity($0).unit ?? "") == u })
+            }
         }
         ForEach(climates, id: \.self) { id in
             Section(climates.count > 1 || entities.count > 1 ? label(id) : String(localized: "Temperature and heating")) { climateSection(id) }

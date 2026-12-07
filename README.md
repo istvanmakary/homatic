@@ -28,7 +28,13 @@ Külső függőség nincs. iOS 18+, Xcode 27.
   numeric_state / and / or), élő Jinja sablonok (`render_template`).
 - `Cards/` – natív kártyák. Kész: tile, heading, markdown (bekezdés, címsor, lista, idézet, táblázat, `<small>`/`<b>`/`<br>`), entities, button, glance, gauge, history-graph, statistics-graph,
   conditional, stackek, grid, picture-entity (kamera), weather-forecast, Bubble Card pop-up (sheet), auto-entities (template filter),
-  mushroom (tile-ként, template, title, chips), mini-media-player, apexcharts (history-graph-ként). Ismeretlen kártya → helyettesítő.
+  mushroom (tile-ként, template, title, chips), mini-media-player, apexcharts (history-graph-ként),
+  light / thermostat / humidifier (gyűrűs tárcsa), alarm-panel (kódbillentyűzet, ha `code_format: number`), sensor (grafikonnal),
+  entity-filter, todo-list (`todo/item/list`), calendar (`calendar.get_events`), logbook, clock, iframe (nem perzisztens WKWebView,
+  csak http/https), map (MapKit), picture, picture-elements, plant-status, statistic, area (terület-, entitás- és eszközregiszter),
+  az összes energy-* kártya (`energy/get_prefs` + óránkénti / napi `change`; a date-selection a dashboard közös időszakát állítja,
+  `DashboardContext.energy`), custom:button-card (JS-sablonok nélkül), custom:mini-graph-card, custom:layout-card.
+  Ismeretlen kártya → helyettesítő.
 - Navigáció: alsó sáv max. 5 elemmel – a dashboard-sorrend első 4 (HA oldalsávban látható) eleme
   + **Profil** (a többi dashboard, kapcsolat, kijelentkezés). Az utoljára nézett dashboard nyílik meg.
   A sorrend alapból a HA oldalsávé (frontend user data `sidebar`); **Profil → Dashboardok sorrendje** alatt átrendezhető –
@@ -101,6 +107,9 @@ Szerver nélkül, determinisztikus adatokkal végignézhető minden kártya × �
   (csak olvas a HA-ból: config, hivatkozott állapotok, kiértékelt sablonok, rövid history; token / koordináták nélkül,
   user_id anonimizálva). A fájl **nincs a bundle-ben**: a DEBUG kód a forrásfából olvassa (szimulátor, preview) – release-be
   nem kerülhet. Otthoni állapotot tartalmaz, ne oszd meg. A „Dashboard: …” esetek ebből jönnek.
+- **Demo dashboard:** `ios-app/fixtures/demo.json` – kézzel írt, kitalált adatok, minden támogatott kártya egy Sections
+  és egy Masonry nézetben. Nem a `fixture.mjs` írja: új kártyánál kézzel kell bővíteni, hogy a „Dashboard: Demo”
+  esetekben is benne legyen.
 - **Screenshot diff:** `node scripts/stories.mjs [--device iphone|ipad] [--only <szöveg>] [--no-build]` – Debug build,
   minden eset sötétben és világosban (dashboardok csak sötétben, oldalanként), rögzített idővel és status barral, majd
   összevetés: `ios-app/snapshots/<device>/{baseline,current,diff}` → OK / CHANGED / NEW összesítő, a diff képen pirossal

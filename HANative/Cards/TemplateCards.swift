@@ -100,7 +100,8 @@ struct AutoEntitiesCard: View {
         let items = itemCards()
         Group {
             if items.isEmpty, config["show_empty"]?.bool == false {
-                EmptyView()
+                // Not EmptyView: modifiers on an empty view never run, so the template would never be subscribed.
+                Color.clear.frame(height: 0)
             } else if let wrapped = wrapperConfig(items) {
                 CardView(config: wrapped)
             } else {

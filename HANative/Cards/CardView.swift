@@ -60,8 +60,10 @@ struct CardView: View {
              "custom:mushroom-media-player-card", "custom:mushroom-person-card", "custom:mushroom-select-card",
              "custom:mushroom-number-card", "custom:mushroom-alarm-control-panel-card", "custom:mushroom-update-card":
             TileCard(config: config)
-        case "entity", "sensor":
+        case "entity":
             TileCard(config: config)
+        case "sensor":
+            SensorCard(config: config)
         case "button":
             ButtonCard(config: config)
         case "heading":
@@ -114,7 +116,67 @@ struct CardView: View {
         case "custom:bubble-card":
             if config["card_type"]?.string == "pop-up" { EmptyView() } else { TileCard(config: config) }
         case "entity-filter":
-            EntitiesCard(config: config)
+            EntityFilterCard(config: config)
+        case "light":
+            LightCard(config: config)
+        case "thermostat":
+            TargetDialCard(config: config, kind: .climate)
+        case "humidifier":
+            TargetDialCard(config: config, kind: .humidifier)
+        case "alarm-panel":
+            AlarmPanelCard(config: config)
+        case "map":
+            MapCard(config: config)
+        case "todo-list", "shopping-list":
+            TodoListCard(config: config)
+        case "calendar":
+            CalendarCard(config: config)
+        case "clock":
+            ClockCard(config: config)
+        case "iframe":
+            IframeCard(config: config)
+        case "logbook":
+            LogbookCard(config: config)
+        case "picture":
+            PictureCard(config: config)
+        case "picture-elements":
+            PictureElementsCard(config: config)
+        case "plant-status":
+            PlantStatusCard(config: config)
+        case "statistic":
+            StatisticCard(config: config)
+        case "area":
+            AreaCard(config: config)
+        case "energy-date-selection":
+            EnergyDateSelectionCard()
+        case "energy-usage-graph":
+            EnergyBarsCard(config: config, kind: .usage)
+        case "energy-solar-graph":
+            EnergyBarsCard(config: config, kind: .solar)
+        case "energy-gas-graph":
+            EnergyBarsCard(config: config, kind: .gas)
+        case "energy-water-graph":
+            EnergyBarsCard(config: config, kind: .water)
+        case "energy-devices-detail-graph":
+            EnergyBarsCard(config: config, kind: .devicesDetail)
+        case "energy-devices-graph":
+            EnergyDevicesCard(config: config)
+        case "energy-sources-table":
+            EnergySourcesTableCard(config: config)
+        case "energy-distribution":
+            EnergyDistributionCard(config: config)
+        case "energy-solar-consumed-gauge":
+            EnergyPercentGaugeCard(config: config, kind: .solarConsumed)
+        case "energy-self-sufficiency-gauge":
+            EnergyPercentGaugeCard(config: config, kind: .selfSufficiency)
+        case "energy-carbon-consumed-gauge":
+            EnergyPercentGaugeCard(config: config, kind: .carbon)
+        case "custom:button-card":
+            CustomButtonCard(config: config)
+        case "custom:mini-graph-card":
+            MiniGraphCard(config: config)
+        case "custom:layout-card":
+            LayoutCard(config: config)
         default:
             PlaceholderCard(type: type)
         }

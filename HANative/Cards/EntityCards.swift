@@ -56,8 +56,10 @@ struct TileCard: View {
         let sliderColor = stateColor ?? configColor.flatMap(Format.namedColor) ?? e.flatMap(Format.domainColorWhenOn) ?? Theme.accent
 
         if features.isEmpty {
+            // On / off things toggle on tap (hold = details); locks, covers, gates keep more-info so a stray tap opens nothing.
+            let tapToggles = e.map { ["light", "switch", "input_boolean", "fan"].contains($0.domain) } ?? false
             header(e, id: id, color: stateColor, vertical: vertical)
-                .lovelaceActions(config, entityID: id)
+                .lovelaceActions(config, entityID: id, defaultTap: tapToggles ? "toggle" : "more-info")
                 .card(padding: 10, interactive: true, tint: tint)
         } else if let e {
             Group {
@@ -337,6 +339,14 @@ struct EntityRow: View {
             if ["light", "switch", "input_boolean", "fan", "automation"].contains(e.domain), !e.isUnavailable {
                 Toggle("", isOn: Binding(get: { e.state == "on" }, set: { _ in store.toggle(e) }))
                     .labelsHidden()
+                    // A near miss beside the switch toggles too, instead of opening the details. Behind the switch and
+                    // larger than it: no layout change, the switch itself still gets its own taps.
+                    .background {
+                        Color.clear
+                            .frame(width: 96, height: 48)
+                            .contentShape(Rectangle())
+                            .onTapGesture { store.toggle(e); Actions.haptic() }
+                    }
             } else if let attr = config["attribute"]?.string {
                 Text(Format.attributeText(e, attr) ?? "–").font(Typo.rowValue).foregroundStyle(.secondary)
             } else {

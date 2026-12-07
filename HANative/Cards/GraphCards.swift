@@ -440,7 +440,9 @@ struct SelectionBubble: View {
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 5)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        // Opaque, not a material: a blur re-samples the chart under it on every drag step and flickers.
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.separator, lineWidth: 0.5))
         .fixedSize()
     }
 }
@@ -579,13 +581,18 @@ struct StatisticsGraphCard: View {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 120)
             } else {
                 Chart(Array(points.enumerated()), id: \.offset) { _, p in
-                    LineMark(x: .value("Time", p.1), y: .value("Value", p.2))
-                        .foregroundStyle(by: .value("Series", p.0))
-                        .interpolationMethod(.monotone)
-                        .lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    if bars {
+                        BarMark(x: .value("Time", p.1, unit: barUnit), y: .value("Value", p.2))
+                            .foregroundStyle(by: .value("Series", p.0))
+                    } else {
+                        LineMark(x: .value("Time", p.1), y: .value("Value", p.2))
+                            .foregroundStyle(by: .value("Series", p.0))
+                            .interpolationMethod(.monotone)
+                            .lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    }
                 }
                 .chartForegroundStyleScale(range: chartPalette)
-                .chartYScale(domain: .automatic(includesZero: false))
+                .chartYScale(domain: .automatic(includesZero: bars))
                 .chartLegend(position: .bottom)
                 .frame(height: 170)
             }
@@ -594,6 +601,17 @@ struct StatisticsGraphCard: View {
         .opensStatistics(title: config["title"]?.string, entities: entityList(config["entities"]),
                          hours: (config["days_to_show"]?.double ?? 30) * 24, config: config)
         .task(id: store.epoch) { await load() }
+    }
+
+    private var bars: Bool { config["chart_type"]?.string == "bar" }
+
+    private var barUnit: Calendar.Component {
+        switch config["period"]?.string ?? "day" {
+        case "5minute", "hour": return .hour
+        case "week": return .weekOfYear
+        case "month": return .month
+        default: return .day
+        }
     }
 
     private func load() async {

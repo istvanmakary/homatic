@@ -25,6 +25,9 @@ struct Story: Identifiable {
     /// Layout widths (CSS px ≈ pt): screen visibility conditions and section columns follow them.
     var widths: [CGFloat] = [390]
     var templates: [String: JSON] = [:]
+    /// Area registry + entity registry rows ({ei, ai}) for area cards.
+    var areas: [JSON] = []
+    var registry: [JSON] = []
     var kind: Kind = .card
     /// How the mock answers service calls (try the spinner / snackbar by tapping in the catalog).
     var serviceBehavior: MockBackend.ServiceBehavior = .instant
@@ -48,7 +51,7 @@ struct Story: Identifiable {
         let m: MockBackend
         switch kind {
         case .card:
-            m = MockBackend(states: v.states, templates: templates)
+            m = MockBackend(states: v.states, registry: registry, templates: templates, areas: areas)
         case .view(let fixture):
             m = (try? MockBackend.loadFixture(fixture)).map { MockBackend(fixture: $0) } ?? MockBackend()
         case .music:

@@ -11,6 +11,8 @@ final class DashboardContext {
     var moreInfoIcon: String?
     var pendingConfirmation: PendingAction?
     var navigateToPath: String?
+    /// The energy cards' period (energy-date-selection moves it).
+    var energy = EnergyRange()
 
     struct PendingAction: Identifiable {
         let id = UUID()

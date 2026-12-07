@@ -410,7 +410,11 @@ final class HAConnection {
 
     /// Absolute URL for a server-relative path (images), over the current route.
     func absolute(_ path: String) -> URL? {
-        if path.hasPrefix("http") { return URL(string: path) }
+        if path.hasPrefix("http") || path.hasPrefix("file:") { return URL(string: path) }
+        #if DEBUG
+        // Offline: server pictures (/local/…, camera proxy) can't load – show the catalog's placeholder.
+        if mock != nil, path.hasPrefix("/") { return URL(string: MockBackend.placeholder(for: path)) }
+        #endif
         guard let baseURL else { return nil }
         return URL(string: path, relativeTo: baseURL)?.absoluteURL
     }
