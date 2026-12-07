@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// "Most szól": cover, progress + seek, transport, volume, favourite, player choice, speakers (grouping), queue.
+/// "Most szól": cover, progress + seek, transport, volume (per speaker in a group), favourite, player choice, queue.
 /// Half height (`expanded` false): no big cover – a small one next to the title, the controls are what matters.
+/// Grouping lives in the music settings.
 struct NowPlayingSheet: View {
     var expanded = true
+    /// Group volume opened up per speaker (catalog shots).
+    var volumeExpanded = false
     @Environment(HAStore.self) private var store
     @State private var queue = MAQueue()
     @State private var seekValue: Double?
@@ -23,8 +26,7 @@ struct NowPlayingSheet: View {
                         titles(p)
                         progress(p)
                         transport(p)
-                        VolumeRow(entity: p)
-                        speakers(p)
+                        PlayerVolume(player: p, expanded: volumeExpanded)
                         queueSection
                     }
                     .padding(.horizontal, 20)
@@ -127,22 +129,6 @@ struct NowPlayingSheet: View {
         .disabled(p.isUnavailable)
     }
 
-    /// Other MA players this one can group with – a switch joins them to it.
-    @ViewBuilder private func speakers(_ p: EntityModel) -> some View {
-        let others = SpeakerRow.supportsGrouping(p)
-            ? store.music.players.filter { $0.id != p.id && SpeakerRow.supportsGrouping($0) } : []
-        if !others.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                MusicSectionHeader(title: String(localized: "Speakers"))
-                ForEach(others) { o in
-                    SpeakerRow(leader: p, speaker: o)
-                    if o.id != others.last?.id { Divider() }
-                }
-            }
-            .card(padding: 14)
-        }
-    }
-
     @ViewBuilder private var queueSection: some View {
         let upcoming = Array(queue.items.dropFirst((queue.currentIndex ?? 0) + 1))
         if !upcoming.isEmpty {
@@ -162,42 +148,6 @@ struct NowPlayingSheet: View {
                         if let d = q.duration { Text(MediaClock.format(d)).font(Typo.caption.monospacedDigit()).foregroundStyle(.secondary) }
                     }
                     .padding(.vertical, 5)
-                }
-            }
-        }
-    }
-}
-
-private struct SpeakerRow: View {
-    let leader: EntityModel
-    let speaker: EntityModel
-    @Environment(HAStore.self) private var store
-
-    private static let groupingFeature = 524_288
-
-    static func supportsGrouping(_ e: EntityModel) -> Bool {
-        (e.attributes["supported_features"]?.int ?? 0) & groupingFeature != 0
-    }
-
-    var body: some View {
-        let members = (leader.attributes["group_members"]?.array ?? []).compactMap(\.string)
-        let joined = members.contains(speaker.id)
-        Toggle(isOn: Binding(get: { joined }, set: { on in
-            Actions.haptic()
-            if on {
-                store.callService("media_player", "join", entityID: leader.id, data: ["group_members": .array([.string(speaker.id)])])
-            } else {
-                store.callService("media_player", "unjoin", entityID: speaker.id)
-            }
-        })) {
-            HStack {
-                Image(systemName: speaker.state == "playing" ? "hifispeaker.fill" : "hifispeaker")
-                    .foregroundStyle(joined || speaker.state == "playing" ? Theme.accent : .secondary)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(speaker.name).font(Typo.tileName)
-                    if speaker.state == "playing", !joined, let t = speaker.attributes["media_title"]?.string {
-                        Text(t).font(Typo.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
                 }
             }
         }
@@ -229,5 +179,89 @@ struct VolumeRow: View {
                 FeatureSlider(entity: entity, spec: Self.spec, color: Theme.accent, model: model)
             }
         }
+    }
+}
+
+/// The player's volume; for a group one slider for all of them (keeps their balance), opened up → one per speaker.
+struct PlayerVolume: View {
+    let player: EntityModel
+    @Environment(HAStore.self) private var store
+    @State private var expanded: Bool
+    @State private var model = SliderModel()
+
+    init(player: EntityModel, expanded: Bool = false) {
+        self.player = player
+        _expanded = State(initialValue: expanded)
+    }
+
+    var body: some View {
+        let members = store.music.groupMembers(of: player)
+        if members.count < 2 {
+            VolumeRow(entity: player)
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    muteAll(members)
+                    FeatureSlider(entity: player, spec: Self.groupSpec(members), color: Theme.accent, model: model)
+                    Button { withAnimation(.snappy(duration: 0.25)) { expanded.toggle() } } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(expanded ? 180 : 0))
+                            .frame(width: 28, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(expanded ? String(localized: "Hide speakers") : String(localized: "Show speakers"))
+                }
+                if expanded {
+                    ForEach(members) { m in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(m.name).font(Typo.caption).foregroundStyle(.secondary).padding(.leading, 38)
+                            VolumeRow(entity: m)
+                        }
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+            }
+        }
+    }
+
+    /// Mutes all when any of them plays out loud, else unmutes all.
+    private func muteAll(_ members: [EntityModel]) -> some View {
+        let muted = members.allSatisfy { $0.attributes["is_volume_muted"]?.bool ?? false }
+        return Button {
+            for m in members {
+                store.callService("media_player", "volume_mute", entityID: m.id, data: ["is_volume_muted": .bool(!muted)])
+            }
+        } label: {
+            Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                .foregroundStyle(muted ? .orange : .secondary)
+                .frame(width: 28, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(muted ? String(localized: "Unmute") : String(localized: "Mute"))
+    }
+
+    /// Shows the average; moving it scales every speaker by the same factor (all at the average when it was 0).
+    private static func groupSpec(_ members: [EntityModel]) -> SliderSpec {
+        let volumes = { members.map { $0.attributes["volume_level"]?.double ?? 0 } }
+        let average = { let v = volumes(); return v.reduce(0, +) / Double(max(v.count, 1)) }
+        return SliderSpec(read: { _ in average() }, step: 0.02) { store, _, value in
+            let avg = average()
+            for (m, old) in zip(members, volumes()) {
+                let v = avg > 0.005 ? min(1, old * value / avg) : value
+                store.callService("media_player", "volume_set", entityID: m.id, data: ["volume_level": .number((v * 100).rounded() / 100)])
+            }
+        }
+    }
+}
+
+extension SliderSpec {
+    init(read: @escaping (EntityModel) -> Double, step: Double, write: @escaping @MainActor (HAStore, EntityModel, Double) -> Void) {
+        self.read = read
+        self.write = write
+        self.step = step
     }
 }

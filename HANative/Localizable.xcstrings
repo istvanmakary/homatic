@@ -54,6 +54,256 @@
         }
       }
     },
+    "Done" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kész"
+          }
+        }
+      }
+    },
+    "Drag a speaker onto another to group them. Only speakers that can play together accept it." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Húzz egy hangszórót egy másikra a csoportosításhoz. Csak az együtt szólni képes hangszórók fogadják."
+          }
+        }
+      }
+    },
+    "Drop here to ungroup" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Húzd ide a leválasztáshoz"
+          }
+        }
+      }
+    },
+    "Forgotten albums" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elfelejtett albumok"
+          }
+        }
+      }
+    },
+    "Forgotten artists" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elfelejtett előadók"
+          }
+        }
+      }
+    },
+    "Forgotten tracks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elfelejtett számok"
+          }
+        }
+      }
+    },
+    "Grouping" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csoportosítás"
+          }
+        }
+      }
+    },
+    "Hide speakers" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangszórók elrejtése"
+          }
+        }
+      }
+    },
+    "In progress" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folyamatban"
+          }
+        }
+      }
+    },
+    "Most played tracks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legtöbbet játszott számok"
+          }
+        }
+      }
+    },
+    "Music settings" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zene beállítások"
+          }
+        }
+      }
+    },
+    "No speakers that can be grouped" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs csoportosítható hangszóró"
+          }
+        }
+      }
+    },
+    "Random albums" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Véletlen albumok"
+          }
+        }
+      }
+    },
+    "Random artists" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Véletlen előadók"
+          }
+        }
+      }
+    },
+    "Rarely played tracks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritkán játszott számok"
+          }
+        }
+      }
+    },
+    "Recent artists" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legutóbbi előadók"
+          }
+        }
+      }
+    },
+    "Recent tracks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legutóbbi számok"
+          }
+        }
+      }
+    },
+    "Recently added albums" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nemrég hozzáadott albumok"
+          }
+        }
+      }
+    },
+    "Recently added tracks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nemrég hozzáadott számok"
+          }
+        }
+      }
+    },
+    "Recently favorited tracks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nemrég kedvelt számok"
+          }
+        }
+      }
+    },
+    "Show speakers" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangszórók mutatása"
+          }
+        }
+      }
+    },
+    "Sources" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Források"
+          }
+        }
+      }
+    },
+    "The home page and the library show these. Search always covers every source." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A főoldalon és a könyvtárban ezek látszanak. A keresés mindig minden forrásban keres."
+          }
+        }
+      }
+    },
+    "The sources can't be loaded." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A források nem tölthetők be."
+          }
+        }
+      }
+    },
+    "Volume" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangerő"
+          }
+        }
+      }
+    },
     "°C" : {
       "localizations" : {
         "hu" : {

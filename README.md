@@ -40,16 +40,28 @@ Külső függőség nincs. iOS 18+, Xcode 27.
     MA panel nem csak adminoknak szól (a `supervisor/api` admint kérne). Innen jön a minőség
     (`provider_mappings[].audio_format` → „FLAC 24/96”, „OGG 320”), az ajánlások (Tidal mixek stb., `music/browse
     <provider>://recommendations`) és a lejátszók MA-beli elrejtése (`hide_player_in_ui`, entitás ↔ `player_id` a registry `unique_id`-ből).
-    Ha nem elérhető, a HA szolgáltatások mennek (minőség és ajánlások nélkül). Spotify mixek nincsenek: a Spotify API ezeket nem adja ki.
-  - Könyvtár-főoldal: legutóbb játszott albumok / listák, kedvenc listák / albumok / rádiók / előadók, kategóriák lapozó listával
-    (rendezés, csak kedvencek, szűrés) – `music_assistant.get_library`.
+    Ha nem elérhető, a HA szolgáltatások mennek (minőség és ajánlások nélkül). Spotify mixek nincsenek: a Spotify API ezeket nem adja ki
+    (a generált listák – Discover Weekly / Heti kaland, Daily Mix – a Web API-n 2024 nov. óta nem érhetők el; Spotify Connecttel indítva a Zene fül mutatja és vezérli).
+  - Könyvtár-főoldal: legutóbb játszott albumok / listák, kedvenc listák / albumok / rádiók / előadók, a streaming ajánlások, a MA saját
+    polcai (`music/recommendations/items`, provider `recommendations`: legutóbbi / legtöbbet játszott / elfelejtett / véletlen…, a főoldalon már meglévők nélkül),
+    kategóriák lapozó listával (rendezés, csak kedvencek, szűrés) – `music_assistant.get_library`.
+  - **Zene beállítások** (fogaskerék jobb fent, `Views/Music/MusicSettings.swift`):
+    - Hangerő: minden hangszóró (MA csoport-lejátszók nélkül) egy csúszkával.
+    - Források: a MA `providers` zene-példányai a MA-beli nevükkel („Lilla Spotify”), kapcsolóval. Telefononként tárolva
+      (UserDefaults `music_hidden_sources`, a kikapcsoltak). A főoldal és a könyvtár csak a bekapcsoltakat mutatja (a MA szűr:
+      `library_items` `provider` lista, `recommendations/items` `providers`; a streaming ajánlások szolgáltatónként); a keresés mindig mindenben keres. Ha egy könyvtár-elem
+      kikapcsolt és bekapcsolt forrásban is megvan, a bekapcsoltból szól (`<példány>://<típus>/<id>`). A forráscímkék a példány nevét írják.
+    - Csoportosítás drag & droppal: hangszórót egy másik kártyájára húzva `media_player.join`, a „leválasztás” sávra húzva `unjoin`.
+      Nincs márkához kötve: csak a HA grouping feature-t jelző hangszórók vesznek részt, és egy kártya csak olyat fogad, amit a MA
+      `can_group_with` listája szerint a vezetője mellé lehet tenni (megnyitáskor és (un)join után a `players/all` újra lekérve).
+  - Csoportok: a vezető a `group_members` első eleme; a tagok nem külön sorok a választóban, a név „Nappali + Konyha”, 3+ tagnál
+    „Nappali + 2”. A Most szól lapon csoportnál egy közös hangerő (arányosan állít mindet), lenyitva hangszórónként külön.
   - Keresés (`music_assistant.search`, 350 ms debounce): típus-chipek, „Csak könyvtár”, típusonként szakaszolt eredmények, legutóbbi keresések.
   - Lefúrás `media_player/browse_media`-val (MA uri): előadó → albumok + számok, album / lista → számlista
     (tap a számra = a lista lejátszása attól a számtól, `start_item`).
   - Elem-menü: Lejátszás most / Következőként / Sor végére / Keverés / Rádió mód (`music_assistant.play_media`) a kiválasztott lejátszón.
   - Fent a kiválasztott hangszóró (tap → választó). Mini-lejátszó alul; **Most szól** lap (a ténylegesen streamelt minőséggel): folyamatjelző + tekerés, shuffle / repeat, hangerő / némítás, kedvenc
-    (`*_favourite_current_song` gomb), „Lejátszás itt” lejátszóválasztó, Hangszórók (saját hangerő, `media_player.join`/`unjoin`
-    ha mindkettő támogatja), Következik (`music_assistant.get_queue`).
+    (`*_favourite_current_song` gomb), „Lejátszás itt” lejátszóválasztó, Következik (`music_assistant.get_queue`).
   - Debug: `HA_MUSIC_QUERY`, `HA_MUSIC_ITEM` (`type|uri|név`), `HA_MUSIC_NOWPLAYING` indítási változók (csak DEBUG build).
 - `Views/` – dashboard (sections 12 oszlopos rács, max_columns, masonry), badge-ek, header, more-info sheet
   (fény fényerő, klíma cél/mód/preset, select, number, zár, redőny, média; szenzoroknál 24 órás diagram,
@@ -74,6 +86,9 @@ Szerver nélkül, determinisztikus adatokkal végignézhető minden kártya × �
   rögzítve, `render_template` térképből vagy egyszerű `states()` / `state_attr()` / `is_state()` behelyettesítéssel, különben a
   nyers sablon). A `call_service` naplózódik és egyszerű állapotváltást küld vissza (toggle, fényerő, zár, redőny, hangerő…),
   így a kártyák vezérlői a katalógusban is „működnek”.
+- **Zene esetek** (`Gallery/MusicStories.swift`): főoldal (egy hangszóró / csoport, csak Lilla Spotify), keresés fióknevekkel,
+  beállítások (külön / 2 / 4 hangszórós csoport), Most szól (1 / 2 / 4 hangszóró, lenyitott hangerők) – mock hangszórókkal és
+  MA API-val (`MockBackend.musicAssistant`; a `join` / `unjoin` a mockban is átrendezi a csoportokat).
 - **Esetek** (`Gallery/Stories.swift`): kártyatípusonként, állapot-variánsokkal (be / ki / unavailable / unknown, hosszú név,
   hiányzó entitás, láthatóság 390 vs 1024 szélességen…). Új eset: egy `Story(...)` sor a megfelelő listába.
 - **Indítás** (szimulátor, `SIMCTL_CHILD_*`, vagy Xcode scheme env):

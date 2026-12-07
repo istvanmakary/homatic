@@ -14,6 +14,8 @@ struct Story: Identifiable {
         case card
         /// `config` is a Lovelace view from a fixture snapshot.
         case view(fixture: String)
+        /// A music screen on `MusicMock`'s speakers / Music Assistant (`config` unused).
+        case music(MusicStory)
     }
 
     let group: String
@@ -49,6 +51,9 @@ struct Story: Identifiable {
             m = MockBackend(states: v.states, templates: templates)
         case .view(let fixture):
             m = (try? MockBackend.loadFixture(fixture)).map { MockBackend(fixture: $0) } ?? MockBackend()
+        case .music:
+            m = MockBackend(states: v.states, registry: MusicMock.registry)
+            m.musicAssistant = MusicMock.api
         }
         m.serviceBehavior = serviceBehavior
         return m
@@ -59,6 +64,7 @@ struct Story: Identifiable {
         let s = HAStore(mock: mock)
         s.slow = slow
         s.toast = toast
+        if case .music(let music) = kind { s.music.preset(selected: music.selected, hidden: music.hidden) }
         return s
     }
 

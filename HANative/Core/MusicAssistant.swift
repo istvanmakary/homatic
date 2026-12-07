@@ -68,19 +68,8 @@ struct MAItem: Identifiable, Hashable {
     static func == (a: MAItem, b: MAItem) -> Bool { a.uri == b.uri && a.name == b.name }
     func hash(into h: inout Hasher) { h.combine(uri) }
 
-    /// Where it comes from: "Tidal", "Spotify", "Library · Tidal"…
-    var source: String? {
-        guard let provider = ref?.provider else { return nil }
-        let domains = provider == "library" ? mappings.map(\.0) : [provider]
-        var names: [String] = provider == "library" ? [String(localized: "Library")] : []
-        for d in domains {
-            let n = Self.providerName(String(d.split(separator: "-").first ?? Substring(d)))
-            if !names.contains(n) { names.append(n) }
-        }
-        return names.isEmpty ? nil : names.joined(separator: " · ")
-    }
-
-    private static func providerName(_ domain: String) -> String {
+    /// Built-in name of a provider domain (when MA's own instance names aren't known).
+    static func providerName(_ domain: String) -> String {
         switch domain {
         case "tidal": return "Tidal"
         case "spotify": return "Spotify"
@@ -228,6 +217,13 @@ struct MAQueue {
 
 enum MAEnqueue: String { case play, replace, next, add }
 
+/// A music provider instance in MA ("Isti Spotify" = `spotify--bRM5YFgN`).
+struct MAProvider: Identifiable, Hashable {
+    let id: String
+    let domain: String
+    let name: String
+}
+
 /// Music Assistant: its own API through HA ingress when reachable (quality, recommendations, hidden players),
 /// HA services otherwise. Playback always goes through HA services on the chosen `media_player`.
 @Observable
@@ -236,19 +232,37 @@ final class MusicModel {
     @ObservationIgnored unowned let store: HAStore
     @ObservationIgnored let api: MAClient
     /// Selected (target) player; empty → best guess.
-    var selectedID: String { didSet { UserDefaults.standard.set(selectedID, forKey: "music_player") } }
+    var selectedID: String { didSet { if persist { UserDefaults.standard.set(selectedID, forKey: "music_player") } } }
+    /// Provider instances switched off in the music settings: the home page and the library leave them out (search doesn't).
+    /// Stored per phone; new providers show up switched on.
+    var hiddenSources: Set<String> {
+        didSet { if persist { UserDefaults.standard.set(hiddenSources.sorted(), forKey: "music_hidden_sources") } }
+    }
     private(set) var recentSearches: [String]
+    /// MA's music providers (`providers`), in MA's order.
+    private(set) var providers: [MAProvider] = []
     /// MA players by player id (`players/all`), and HA entity → MA player id (registry unique id).
     private(set) var maPlayers: [String: JSON] = [:]
     @ObservationIgnored private var playerIDs: [String: String] = [:]
     @ObservationIgnored private var apiFailedAt: Date?
+    @ObservationIgnored private var persist = true
 
     init(store: HAStore) {
         self.store = store
         api = MAClient(connection: store.connection)
         selectedID = UserDefaults.standard.string(forKey: "music_player") ?? ""
+        hiddenSources = Set(UserDefaults.standard.stringArray(forKey: "music_hidden_sources") ?? [])
         recentSearches = UserDefaults.standard.stringArray(forKey: "music_recent_searches") ?? []
     }
+
+    #if DEBUG
+    /// Catalog: a fixed player / source choice that never touches the real settings.
+    func preset(selected: String, hidden: Set<String>) {
+        persist = false
+        selectedID = selected
+        hiddenSources = hidden
+    }
+    #endif
 
     /// HA reconnected (maybe over another route): a new ingress socket next time.
     func reset(addonSlug: String?) {
@@ -268,43 +282,194 @@ final class MusicModel {
 
     // MARK: - Players
 
-    /// MA players shown in the app, by name – without the ones MA hides (unavailable, synced, disabled…).
+    /// MA players shown in the picker, by name – without the ones MA hides (unavailable, disabled…) and without the
+    /// members of a group: a group is its leader ("Nappali + Konyha").
     var players: [EntityModel] {
-        store.musicPlayers.compactMap { store.existingEntity($0) }
-            .filter { !isHidden($0) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        sortedByName(store.musicPlayers.compactMap { store.existingEntity($0) }.filter { !isHidden($0) })
     }
 
     private func isHidden(_ e: EntityModel) -> Bool {
         if e.isUnavailable { return true }
-        guard !maPlayers.isEmpty else { return false }
+        if leader(of: e).id != e.id { return true }
+        guard knowsMAPlayers else { return false }
         // Not an MA player (e.g. a leftover dashboard cast entity of the integration).
-        guard let pid = playerIDs[e.id], let p = maPlayers[pid] else { return true }
+        guard let p = maPlayer(e) else { return true }
         let rules = Set((p["hide_player_in_ui"]?.array ?? []).compactMap(\.string))
         if p["enabled"]?.bool == false || p["hide_in_ui"]?.bool == true || rules.contains("always") { return true }
-        if rules.contains("when_synced"), let s = p["synced_to"], !s.isNull { return true }
         if rules.contains("when_group_active"), let g = p["active_group"], !g.isNull { return true }
         return false
     }
 
-    /// The saved player if it's still there, else one that's playing, else the first available.
+    /// Single speakers (no MA group players), available, by name – the settings' volume and grouping lists.
+    var speakers: [EntityModel] {
+        sortedByName(store.musicPlayers.compactMap { store.existingEntity($0) }.filter { e in
+            guard !e.isUnavailable else { return false }
+            guard let p = maPlayer(e) else { return !knowsMAPlayers }
+            let rules = (p["hide_player_in_ui"]?.array ?? []).compactMap(\.string)
+            return p["type"]?.string != "group" && p["enabled"]?.bool != false && p["hide_in_ui"]?.bool != true
+                && !rules.contains("always")
+        })
+    }
+
+    private func sortedByName(_ list: [EntityModel]) -> [EntityModel] {
+        list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private func maPlayer(_ e: EntityModel) -> JSON? { playerIDs[e.id].flatMap { maPlayers[$0] } }
+
+    /// MA's player list and the entity ↔ player mapping are both in – until then HA's own data decides.
+    private var knowsMAPlayers: Bool { !maPlayers.isEmpty && !playerIDs.isEmpty }
+
+    /// The saved player (its group's leader when it's been grouped) if it's still there, else one that's playing, else the first.
     var player: EntityModel? {
+        if let p = store.existingEntity(selectedID), !p.isUnavailable, store.musicPlayers.contains(p.id) { return leader(of: p) }
         let list = players
-        if let p = list.first(where: { $0.id == selectedID }) { return p }
-        if let p = store.existingEntity(selectedID), !p.isUnavailable, store.musicPlayers.contains(p.id) { return p }
         return list.first { $0.state == "playing" } ?? list.first
     }
 
-    /// MA's player list + which HA entity is which player.
+    /// MA's player list + which HA entity is which player; MA's providers.
     func refreshPlayers() async {
-        if playerIDs.isEmpty, !store.musicPlayers.isEmpty,
+        // New players (or the list arriving after the first call) get their MA id too.
+        let missing = store.musicPlayers.filter { playerIDs[$0] == nil }
+        if !missing.isEmpty,
            let r = try? await store.connection.command(["type": "config/entity_registry/get_entries",
-                                                         "entity_ids": .array(store.musicPlayers.map { .string($0) })]) {
+                                                         "entity_ids": .array(missing.map { .string($0) })]) {
             for (id, e) in r.object ?? [:] { if let u = e["unique_id"]?.string { playerIDs[id] = u } }
         }
         if let list = await viaAPI({ try await api.command("players/all") })?.array {
             maPlayers = Dictionary(list.compactMap { p in p["player_id"]?.string.map { ($0, p) } }, uniquingKeysWith: { a, _ in a })
         }
+        await loadProviders()
+    }
+
+    private func loadProviders() async {
+        guard let list = await viaAPI({ try await api.command("providers") })?.array else { return }
+        providers = list.compactMap { p in
+            guard p["type"]?.string == "music", let id = p["instance_id"]?.string else { return nil }
+            let domain = p["domain"]?.string ?? id
+            let name = p["name"]?.string ?? ""
+            return MAProvider(id: id, domain: domain, name: name.isEmpty ? MAItem.providerName(domain) : name)
+        }
+    }
+
+    // MARK: - Groups
+
+    private static let groupingFeature = 524_288
+
+    /// HA `group_members`: leader first; a lone speaker reports nothing or only itself.
+    private func memberIDs(_ e: EntityModel) -> [String] {
+        let m = (e.attributes["group_members"]?.array ?? []).compactMap(\.string)
+        return m.count > 1 ? m : []
+    }
+
+    /// The player leading `e`'s group – `e` itself when it leads or isn't grouped.
+    func leader(of e: EntityModel) -> EntityModel {
+        let own = memberIDs(e)
+        if let first = own.first {
+            return first != e.id ? store.existingEntity(first) ?? e : e
+        }
+        // Integrations that list the members on the leader only.
+        for id in store.musicPlayers where id != e.id {
+            if let l = store.existingEntity(id), memberIDs(l).first == l.id, memberIDs(l).contains(e.id) { return l }
+        }
+        return e
+    }
+
+    /// `leader`'s group, leader first (just `[leader]` when it plays alone). Unavailable members are left out.
+    func groupMembers(of leader: EntityModel) -> [EntityModel] {
+        let ids = memberIDs(leader)
+        guard ids.first == leader.id else { return [leader] }
+        return [leader] + ids.dropFirst().compactMap { store.existingEntity($0) }.filter { !$0.isUnavailable }
+    }
+
+    /// "Nappali", "Nappali + Konyha", "Nappali + 2" (leader + the number of the others).
+    func displayName(_ p: EntityModel) -> String {
+        let others = groupMembers(of: p).dropFirst()
+        switch others.count {
+        case 0: return p.name
+        case 1: return "\(p.name) + \(others.first!.name)"
+        default: return "\(p.name) + \(others.count)"
+        }
+    }
+
+    func supportsGrouping(_ e: EntityModel) -> Bool {
+        (e.attributes["supported_features"]?.int ?? 0) & Self.groupingFeature != 0
+    }
+
+    /// Whether `a` can play in sync with `b`: both say they group (HA feature) and, when MA's player list is known,
+    /// MA lists `b` (or its provider) in `a`'s `can_group_with`. Checked live – no speaker brand is assumed.
+    func canGroup(_ a: EntityModel, with b: EntityModel) -> Bool {
+        guard a.id != b.id, supportsGrouping(a), supportsGrouping(b) else { return false }
+        guard knowsMAPlayers else { return true }
+        guard let pa = maPlayer(a), let pb = playerIDs[b.id] else { return false }
+        let with = (pa["can_group_with"]?.array ?? []).compactMap(\.string)
+        return with.contains(pb) || (maPlayers[pb]?["provider"]?.string).map(with.contains) == true
+    }
+
+    /// Speakers that have at least one partner they can group with.
+    var groupableSpeakers: [EntityModel] {
+        let all = speakers
+        return all.filter { a in all.contains { canGroup(a, with: $0) } }
+    }
+
+    func join(_ speaker: EntityModel, to leader: EntityModel) {
+        Actions.haptic()
+        store.callService("media_player", "join", entityID: leader.id, data: ["group_members": .array([.string(speaker.id)])])
+        refreshSoon()
+    }
+
+    func unjoin(_ speaker: EntityModel) {
+        Actions.haptic()
+        store.callService("media_player", "unjoin", entityID: speaker.id)
+        refreshSoon()
+    }
+
+    /// MA's `can_group_with` / sync state after a (un)join settles.
+    private func refreshSoon() {
+        Task { try? await Task.sleep(nanoseconds: 1_500_000_000); await refreshPlayers() }
+    }
+
+    // MARK: - Sources
+
+    /// "Isti Spotify" (MA's instance name), else the domain's name.
+    func providerName(_ instance: String) -> String {
+        providers.first { $0.id == instance }?.name
+            ?? MAItem.providerName(String(instance.split(separator: "-").first ?? Substring(instance)))
+    }
+
+    /// Where an item comes from: "Isti Tidal", "Library · Lilla Spotify"…
+    func sourceLabel(_ item: MAItem) -> String? {
+        guard let provider = item.ref?.provider else { return nil }
+        let ids = provider == "library" ? item.mappings.map(\.0) : [provider]
+        var names: [String] = provider == "library" ? [String(localized: "Library")] : []
+        for id in ids {
+            let n = providerName(id)
+            if !names.contains(n) { names.append(n) }
+        }
+        return names.isEmpty ? nil : names.joined(separator: " · ")
+    }
+
+    /// A provider instance (or a bare domain, as some URIs carry) that isn't switched off.
+    func isShown(provider p: String) -> Bool {
+        guard !hiddenSources.isEmpty else { return true }
+        if hiddenSources.contains(p) { return false }
+        let instances = providers.filter { $0.domain == p }
+        return instances.isEmpty || instances.contains { !hiddenSources.contains($0.id) }
+    }
+
+    /// The shown provider instances for MA's own filters (`provider` / `providers`); nil when nothing is switched off.
+    private func shownProviderIDs() async -> [String]? {
+        guard !hiddenSources.isEmpty else { return nil }
+        if providers.isEmpty { await loadProviders() }
+        return providers.filter { !hiddenSources.contains($0.id) }.map(\.id)
+    }
+
+    /// A library item that's in a hidden and a shown provider plays from the shown one ("Lilla Spotify", not "Isti Spotify").
+    private func playURI(_ item: MAItem) -> String {
+        guard !hiddenSources.isEmpty, item.ref?.provider == "library", let t = item.mediaType,
+              item.mappings.contains(where: { !isShown(provider: $0.0) }),
+              let m = item.mappings.first(where: { isShown(provider: $0.0) }) else { return item.uri }
+        return "\(m.0)://\(t.rawValue)/\(m.1)"
     }
 
     func image(_ s: String?) -> URL? {
@@ -341,13 +506,16 @@ final class MusicModel {
         return out
     }
 
+    /// Library items of the shown sources (see `hiddenSources`; MA filters, the HA services can't).
     func library(_ type: MAMediaType, favorite: Bool? = nil, orderBy: String? = nil, search: String? = nil,
                  limit: Int = 50, offset: Int = 0) async throws -> [MAItem] {
         var data: [String: JSON] = ["limit": .number(Double(limit)), "offset": .number(Double(offset))]
         if let favorite { data["favorite"] = .bool(favorite) }
         if let orderBy { data["order_by"] = .string(orderBy) }
         if let search, !search.isEmpty { data["search"] = .string(search) }
+        if let shown = await shownProviderIDs() { data["provider"] = .array(shown.map { .string($0) }) }
         if let r = await viaAPI({ try await api.command("music/\(type.apiPlural)/library_items", data) }) { return items(r) }
+        data["provider"] = nil
         data["config_entry_id"] = try entry
         data["media_type"] = .string(type.rawValue)
         let r = try await store.connection.callServiceResponse("music_assistant", "get_library", data: data)
@@ -408,10 +576,10 @@ final class MusicModel {
     /// Streaming providers' recommendation shelves (Tidal mixes, "Because you listened…", new albums…).
     func recommendations() async -> [(title: String, items: [MAItem])] {
         guard let folders = await viaAPI({ try await api.command("music/recommendations") })?.array else { return [] }
-        let providers = Array(Set(folders.compactMap { $0["provider"]?.string }
-            .filter { $0 != "recommendations" && $0 != "musicbrainz" && $0 != "library" })).sorted()
+        let sources = Array(Set(folders.compactMap { $0["provider"]?.string }
+            .filter { $0 != "recommendations" && $0 != "musicbrainz" && $0 != "library" && isShown(provider: $0) })).sorted()
         var shelves: [(String, [MAItem])] = []
-        for p in providers {
+        for p in sources {
             guard let list = await viaAPI({ try await api.command("music/browse", ["path": .string("\(p)://recommendations")]) })?.array
             else { continue }
             let subfolders = items(.array(list)).filter { $0.path != nil && $0.name != ".." }
@@ -430,6 +598,43 @@ final class MusicModel {
             let ma = a.element.0.localizedCaseInsensitiveContains("mix"), mb = b.element.0.localizedCaseInsensitiveContains("mix")
             return ma != mb ? ma : a.offset < b.offset
         }.map { (title: $0.element.0, items: $0.element.1) }
+    }
+
+    /// MA's own shelves built from the library (`music/recommendations/items` of the "recommendations" provider), without
+    /// the ones the home page already has (recently played, favourite playlists / radio). MA filters them by source.
+    private static var libraryShelfIDs: [(id: String, title: String)] {
+        [("in_progress", String(localized: "In progress")),
+         ("recent_tracks", String(localized: "Recent tracks")),
+         ("recent_artists", String(localized: "Recent artists")),
+         ("recently_added_albums", String(localized: "Recently added albums")),
+         ("recently_added_tracks", String(localized: "Recently added tracks")),
+         ("recent_favorite_tracks", String(localized: "Recently favorited tracks")),
+         ("most_played_tracks", String(localized: "Most played tracks")),
+         ("random_albums", String(localized: "Random albums")),
+         ("random_artists", String(localized: "Random artists")),
+         ("forgotten_albums", String(localized: "Forgotten albums")),
+         ("forgotten_tracks", String(localized: "Forgotten tracks")),
+         ("forgotten_artists", String(localized: "Forgotten artists")),
+         ("never_played_tracks", String(localized: "Rarely played tracks"))]
+    }
+
+    func libraryShelves() async -> [(title: String, items: [MAItem])] {
+        let ids = Self.libraryShelfIDs
+        let shown = await shownProviderIDs()
+        let loaded = await withTaskGroup(of: (Int, [MAItem]).self) { g in
+            for (i, s) in ids.enumerated() {
+                g.addTask { @MainActor in
+                    var args: [String: JSON] = ["provider": "recommendations", "item_id": .string(s.id)]
+                    if let shown { args["providers"] = .array(shown.map { .string($0) }) }
+                    let r = await self.viaAPI { try await self.api.command("music/recommendations/items", args) }
+                    return (i, self.items(r).filter { $0.type != "folder" })
+                }
+            }
+            var out: [(Int, [MAItem])] = []
+            for await r in g { out.append(r) }
+            return out.sorted { $0.0 < $1.0 }
+        }
+        return loaded.compactMap { i, list in list.isEmpty ? nil : (title: ids[i].title, items: list) }
     }
 
     func queue(limit: Int = 50) async throws -> MAQueue {
@@ -466,7 +671,7 @@ final class MusicModel {
     /// `startItem`: play an album / playlist from this track on.
     func play(_ item: MAItem, enqueue: MAEnqueue = .play, radio: Bool = false, shuffle: Bool? = nil, startItem: String? = nil) {
         guard let p = player else { return }
-        var data: [String: JSON] = ["media_id": .string(item.uri), "enqueue": .string(enqueue.rawValue)]
+        var data: [String: JSON] = ["media_id": .string(playURI(item)), "enqueue": .string(enqueue.rawValue)]
         if let t = item.mediaType { data["media_type"] = .string(t.rawValue) }
         if radio { data["radio_mode"] = true }
         if let shuffle { data["shuffle"] = .bool(shuffle) }

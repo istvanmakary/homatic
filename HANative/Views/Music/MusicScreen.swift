@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Native Music Assistant screen: library home, search, mini player. Lives in the caller's NavigationStack.
+/// Native Music Assistant screen: library home, search, mini player, settings (gear). Lives in the caller's NavigationStack.
 struct MusicScreen: View {
     @Environment(HAStore.self) private var store
-    @State private var query = ""
+    @State private var query: String
+    @State private var showSettings = false
     @State private var searchShown = true
     @State private var lastOffset: CGFloat = 0
     @FocusState private var searchFocused: Bool
@@ -12,6 +13,11 @@ struct MusicScreen: View {
     #if DEBUG
     @State private var debugItem: MAItem?
     #endif
+
+    /// `query`: a search already typed in (catalog).
+    init(query: String = "") {
+        _query = State(initialValue: query)
+    }
 
     var body: some View {
         MusicContent(query: $query, searching: searchActive)
@@ -24,9 +30,16 @@ struct MusicScreen: View {
             .animation(.snappy(duration: 0.25), value: searchShown)
             .onChange(of: query) { _, _ in searchShown = true }
             .onChange(of: searchFocused) { _, f in if f { searchActive = true } }
-            .navigationTitle(store.music.player?.name ?? String(localized: "Music"))
+            .navigationTitle(store.music.player.map(store.music.displayName) ?? String(localized: "Music"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { MusicPlayerTitle() } }
+            .toolbar {
+                ToolbarItem(placement: .principal) { MusicPlayerTitle() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                        .accessibilityLabel("Music settings")
+                }
+            }
+            .sheet(isPresented: $showSettings) { MusicSettingsSheet() }
             .background(AppBackground())
             .modifier(MusicChrome())
             #if DEBUG
@@ -163,6 +176,8 @@ private struct MusicLibraryHome: View {
     @Environment(HAStore.self) private var store
     @State private var shelves: [(title: String, items: [MAItem], isRecent: Bool)] = []
     @State private var loaded = false
+    /// Sources the shelves were loaded for – switching one off in the settings reloads.
+    @State private var loadedSources: Set<String>?
     @State private var error: String?
 
     private static let categories: [MAMediaType] = [.artist, .album, .track, .playlist, .radio, .podcast]
@@ -201,12 +216,15 @@ private struct MusicLibraryHome: View {
         }
         .musicSearchScroll()
         .refreshable { await load() }
-        .task(id: store.epoch) { if !loaded || shelves.isEmpty { await load() } }
+        .task(id: "\(store.epoch)|\(store.music.hiddenSources.sorted())") {
+            if !loaded || shelves.isEmpty || loadedSources != store.music.hiddenSources { await load() }
+        }
     }
 
     private func load() async {
         guard store.epoch > 0 else { return }
         let m = store.music!
+        loadedSources = m.hiddenSources
         async let recent = try? m.library(.album, orderBy: "last_played_desc", limit: 15)
         async let recentPlaylists = try? m.library(.playlist, orderBy: "last_played_desc", limit: 10)
         async let favPlaylists = try? m.library(.playlist, favorite: true, limit: 20)
@@ -223,14 +241,18 @@ private struct MusicLibraryHome: View {
         shelves = own
         error = r.allSatisfy({ $0.1 == nil }) ? String(localized: "The Music Assistant library is unavailable.") : nil
         loaded = true
-        // Streaming recommendations (Tidal mixes etc.) – slower; mixes go after the recently played rows.
-        let recs = await m.recommendations()
-        guard !recs.isEmpty else { return }
+        // Streaming recommendations (Tidal mixes etc.) and MA's library shelves – slower; mixes go after the
+        // recently played rows, MA's shelves last.
+        async let recsLoad = m.recommendations()
+        async let maLoad = m.libraryShelves()
+        let (recs, ma) = await (recsLoad, maLoad)
+        guard !recs.isEmpty || !ma.isEmpty else { return }
         let recShelves = recs.map { (title: $0.title, items: $0.items, isRecent: false) }
         let mixes = recShelves.filter { $0.title.localizedCaseInsensitiveContains("mix") }
         let rest = recShelves.filter { !$0.title.localizedCaseInsensitiveContains("mix") }
         let recentCount = own.prefix { $0.isRecent }.count
         shelves = Array(own.prefix(recentCount)) + mixes + Array(own.dropFirst(recentCount)) + rest
+            + ma.map { (title: $0.title, items: $0.items, isRecent: false) }
     }
 }
 
@@ -412,7 +434,7 @@ struct MusicLibraryList: View {
                 } label: { Image(systemName: "arrow.up.arrow.down") }
             }
         }
-        .task(id: "\(order)|\(favoritesOnly)|\(filterText)") {
+        .task(id: "\(order)|\(favoritesOnly)|\(filterText)|\(store.music.hiddenSources.sorted())") {
             if !filterText.isEmpty { try? await Task.sleep(nanoseconds: 300_000_000) }
             guard !Task.isCancelled else { return }
             generation += 1

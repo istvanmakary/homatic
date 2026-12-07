@@ -68,7 +68,7 @@ struct MAItemRow: View {
                         Text(s).font(Typo.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if let q = item.quality { QualityBadge(quality: q) }
-                    if showSource, let src = item.source { SourceLabel(text: src) }
+                    if showSource, let src = store.music.sourceLabel(item) { SourceLabel(text: src) }
                 }
             }
             Spacer(minLength: 4)
@@ -107,7 +107,8 @@ struct QualityBadge: View {
     }
 }
 
-/// Provider name next to search results.
+/// Provider name ("Lilla Spotify") next to search results.
+/// Gives way first when the row is short of room ("Könyvtár · Isti Ti…") – account names can be long.
 struct SourceLabel: View {
     let text: String
 
@@ -116,7 +117,7 @@ struct SourceLabel: View {
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(.tertiary)
             .lineLimit(1)
-            .fixedSize()
+            .layoutPriority(-1)
     }
 }
 
@@ -146,9 +147,10 @@ struct MAItemTile: View {
             if let s = item.subtitle, !s.isEmpty {
                 Text(s).font(Typo.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-            if showSource, item.source != nil || item.quality != nil {
+            let src = showSource ? store.music.sourceLabel(item) : nil
+            if src != nil || (showSource && item.quality != nil) {
                 HStack(spacing: 4) {
-                    if let src = item.source { SourceLabel(text: src) }
+                    if let src { SourceLabel(text: src) }
                     if let q = item.quality, !item.isArtist { QualityBadge(quality: q) }
                 }
             }
@@ -276,7 +278,7 @@ struct MiniPlayer: View {
                 Artwork(url: p.mediaPictureURL.flatMap { store.connection.absolute($0) }, symbol: "music.note", size: 44)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(p.attributes["media_title"]?.string ?? String(localized: "Nothing playing")).font(Typo.tileName).lineLimit(1)
-                    Text([p.attributes["media_artist"]?.string, p.name].compactMap { $0 }.joined(separator: " · "))
+                    Text([p.attributes["media_artist"]?.string, store.music.displayName(p)].compactMap { $0 }.joined(separator: " · "))
                         .font(Typo.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -321,7 +323,8 @@ struct MusicPlayerMenu<Label: View>: View {
         Menu {
             Picker("Play on", selection: Binding(get: { m.player?.id ?? "" }, set: { m.selectedID = $0 })) {
                 ForEach(m.players) { p in
-                    SwiftUI.Label(p.name, systemImage: p.state == "playing" ? "speaker.wave.2.fill" : "hifispeaker")
+                    SwiftUI.Label(m.displayName(p), systemImage: m.groupMembers(of: p).count > 1 ? "hifispeaker.2"
+                                  : p.state == "playing" ? "speaker.wave.2.fill" : "hifispeaker")
                         .tag(p.id)
                 }
             }
@@ -338,11 +341,11 @@ struct MusicPlayerTitle: View {
             HStack(spacing: 6) {
                 Image(systemName: store.music.player?.state == "playing" ? "hifispeaker.fill" : "hifispeaker")
                     .foregroundStyle(Theme.accent)
-                Text(store.music.player?.name ?? String(localized: "Choose a speaker")).font(.headline).lineLimit(1)
+                Text(store.music.player.map(store.music.displayName) ?? String(localized: "Choose a speaker")).font(.headline).lineLimit(1)
                 Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             }
             .foregroundStyle(.primary)
         }
-        .task(id: store.epoch) { await store.music.refreshPlayers() }
+        .task(id: "\(store.epoch)|\(store.musicPlayers)") { await store.music.refreshPlayers() }
     }
 }

@@ -194,10 +194,25 @@ struct StoryCanvas: View {
     let scheme: ColorScheme
 
     var body: some View {
+        if case .music(let music) = story.kind {
+            // A whole screen: no section padding, the screen's own height.
+            MusicStoryScreen(screen: music.screen)
+                .frame(width: width, height: music.height)
+                .background(AppBackground())
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .environment(\.screenWidth, width)
+                .environment(\.colorScheme, scheme)
+        } else {
+            canvas
+        }
+    }
+
+    private var canvas: some View {
         Group {
             switch story.kind {
             case .card: SectionView(section: ["cards": [story.config]])
             case .view: ViewRenderer(view: story.config, width: width)
+            case .music: EmptyView()
             }
         }
         .padding(12)

@@ -27,6 +27,9 @@ final class MAClient {
     }
 
     func command(_ command: String, _ args: [String: JSON] = [:]) async throws -> JSON {
+        #if DEBUG
+        if let mock = connection.mock { return try mock.maCommand(command, args) }
+        #endif
         try await ensureConnected()
         guard let task else { throw HAError.notConnected }
         let id = String(nextID); nextID += 1

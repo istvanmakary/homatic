@@ -27,6 +27,8 @@ final class MockBackend {
     /// How `call_service` answers: at once, late, never (timeout) or with a HA error.
     enum ServiceBehavior { case instant, delay(ms: Int), timeout, serverError(String) }
     @ObservationIgnored var serviceBehavior: ServiceBehavior = .instant
+    /// Music Assistant's own API (catalog music screens); nil → MA isn't reachable, the app falls back to HA services.
+    @ObservationIgnored var musicAssistant: MusicAssistantMock?
 
     @ObservationIgnored private var entityHandlers: [Int: (JSON) -> Void] = [:]
     @ObservationIgnored private var templateSubs: [Int: (template: String, entity: String?, handler: (JSON) -> Void)] = [:]
@@ -158,6 +160,8 @@ final class MockBackend {
                 throw HAError.server(m)
             }
         case "supervisor/api", "supervisor/ingress/info", "supervisor/ingress/session": throw HAError.server("Nincs supervisor (mock)")
+        case "config/entity_registry/get_entries":
+            return .object((musicAssistant?.entityPlayerIDs ?? [:]).mapValues { ["unique_id": .string($0)] })
         default: return .null
         }
     }
@@ -197,15 +201,22 @@ final class MockBackend {
     // MARK: - Services
 
     private func callService(_ msg: JSON) -> JSON {
-        let (domain, service, ids, data) = Self.parseCall(msg)
+        var (domain, service, ids, data) = Self.parseCall(msg)
         calls.append(Self.callLine(msg))
+        // Grouping touches every member, not just the target.
+        var groups: [String: JSON] = [:]
+        if domain == "media_player", service == "join" || service == "unjoin" {
+            groups = groupChange(service, ids, data)
+            ids = groups.keys.sorted()
+        }
 
         var diffs: [String: JSON] = [:]
         for id in ids {
             guard let cur = states[id] else { continue }
             let oldState = cur["s"]?.string ?? "unknown"
             let oldAttrs = cur["a"]?.object ?? [:]
-            let (s, a) = Self.apply(service: service, domain: domain, id: id, state: oldState, attrs: oldAttrs, data: data)
+            var (s, a) = Self.apply(service: service, domain: domain, id: id, state: oldState, attrs: oldAttrs, data: data)
+            if let g = groups[id] { s = oldState; a = oldAttrs; a["group_members"] = g }
             guard s != oldState || a != oldAttrs else { continue }
             let now = JSON.number(Date.current.timeIntervalSince1970.rounded())
             var plus: [String: JSON] = ["lu": now]
@@ -226,6 +237,74 @@ final class MockBackend {
             rerenderTemplates()
         }
         return ["context": ["id": "mock"], "response": .null]
+    }
+
+    /// `media_player.join` / `unjoin` → the new `group_members` (leader first) of every player involved.
+    private func groupChange(_ service: String, _ ids: [String], _ data: [String: JSON]) -> [String: JSON] {
+        func members(_ id: String) -> [String] { states[id]?["a"]?["group_members"]?.array?.compactMap(\.string) ?? [] }
+        var out: [String: [String]] = [:]
+        func leave(_ x: String) {
+            let g = out[x] ?? members(x)
+            guard g.count > 1, g.contains(x) else { return }
+            let rest = g.filter { $0 != x }
+            for m in rest { out[m] = rest.count > 1 ? rest : [] }
+            out[x] = []
+        }
+        if service == "unjoin" {
+            ids.forEach(leave)
+        } else if let leader = ids.first {
+            let add = (data["group_members"]?.array ?? []).compactMap(\.string).filter { $0 != leader }
+            add.forEach(leave)
+            var g = out[leader] ?? members(leader)
+            if g.count < 2 { g = [leader] }
+            g += add.filter { !g.contains($0) }
+            for m in g { out[m] = g }
+        }
+        return out.mapValues { .array($0.map { .string($0) }) }
+    }
+
+    // MARK: - Music Assistant API
+
+    /// What `MAClient` answers with in the catalog instead of the ingress socket.
+    struct MusicAssistantMock {
+        var providers: [JSON] = []
+        var players: [JSON] = []
+        /// HA entity → MA player id (registry `unique_id`).
+        var entityPlayerIDs: [String: String] = [:]
+        /// `music/<plural>/library_items` by plural ("albums").
+        var library: [String: [JSON]] = [:]
+        var recommendations: [JSON] = []
+        /// `music/browse` by path.
+        var browse: [String: [JSON]] = [:]
+        var search: JSON = [:]
+    }
+
+    func maCommand(_ command: String, _ args: [String: JSON]) throws -> JSON {
+        guard let ma = musicAssistant else { throw HAError.server("Nincs Music Assistant (mock)") }
+        switch command {
+        case "providers": return .array(ma.providers)
+        case "players/all": return .array(ma.players)
+        case "music/recommendations": return .array(ma.recommendations)
+        case "music/browse": return .array(ma.browse[args["path"]?.string ?? ""] ?? [])
+        case "music/recommendations/items":
+            let list = ma.browse["recommendations://\(args["item_id"]?.string ?? "")"] ?? []
+            return .array(Self.inProviders(list, args["providers"]))
+        case "music/search": return ma.search
+        default:
+            guard command.hasPrefix("music/"), command.hasSuffix("/library_items") else { return .array([]) }
+            var list = ma.library[String(command.split(separator: "/")[1])] ?? []
+            if args["favorite"]?.bool == true { list = list.filter { $0["favorite"]?.bool == true } }
+            list = Self.inProviders(list, args["provider"])
+            let limit = args["limit"]?.int ?? 50, offset = args["offset"]?.int ?? 0
+            return .array(Array(list.dropFirst(offset).prefix(limit)))
+        }
+    }
+
+    /// MA's source filter: a provider instance id or a list of them; nil keeps everything.
+    private static func inProviders(_ list: [JSON], _ filter: JSON?) -> [JSON] {
+        guard let filter else { return list }
+        let ids = Set(filter.array?.compactMap(\.string) ?? filter.string.map { [$0] } ?? [])
+        return list.filter { ($0["provider_mappings"]?.array ?? []).contains { ids.contains($0["provider_instance"]?.string ?? "") } }
     }
 
     private static func parseCall(_ msg: JSON) -> (domain: String, service: String, ids: [String], data: [String: JSON]) {
