@@ -12,7 +12,22 @@ struct PushRegistration: Codable, Equatable {
 
     /// The relay HA posts notifications to (`auth-page/worker.js`).
     static let pushURL = "https://auth.homatic.app/push"
-    static let deviceName = "Homatic"
+
+    /// Like the Companion app's "Istvan Makary’s iPhone", plus "Homatic" so the two `notify` services don't collide.
+    /// iOS doesn't reveal the phone's own name without a special entitlement, so it's built from the HA user's name.
+    static func deviceName(user: String, model: String) -> String {
+        let user = user.trimmingCharacters(in: .whitespaces)
+        return user.isEmpty ? "\(model) Homatic" : "\(user)’s \(model) Homatic"
+    }
+
+    /// The `notify.mobile_app_<slug>` service HA makes from the device name (its `slugify`: accents folded,
+    /// apostrophes dropped, other non-alphanumerics → `_`).
+    static func service(deviceName: String) -> String {
+        let folded = deviceName.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .replacingOccurrences(of: "’", with: "").replacingOccurrences(of: "'", with: "")
+        let slug = folded.split(whereSeparator: { !($0.isASCII && ($0.isLetter || $0.isNumber)) }).joined(separator: "_")
+        return "mobile_app_" + slug
+    }
 
     static func load() -> PushRegistration? {
         var q = query

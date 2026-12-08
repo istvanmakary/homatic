@@ -116,6 +116,7 @@ enum ServerAddress {
 /// Push notifications from Home Assistant (`notify.mobile_app_homatic`). Turning them on registers this phone as a
 /// device in HA, so it is never done without the user asking.
 struct NotificationsSection: View {
+    @Environment(HAStore.self) private var store
     private var push: PushManager { .shared }
 
     var body: some View {
@@ -130,7 +131,7 @@ struct NotificationsSection: View {
                     if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
                 }
             } else {
-                Button { Task { await push.enable() } } label: {
+                Button { Task { await push.enable(userName: await userName()) } } label: {
                     HStack {
                         Label("Turn on notifications", systemImage: "bell")
                         if push.busy { Spacer(); ProgressView() }
@@ -145,5 +146,10 @@ struct NotificationsSection: View {
                  : "To stop for good, also delete the Homatic device in Home Assistant (Settings → Devices).")
         }
         .task { await push.refreshPermission() }
+    }
+
+    /// The signed-in HA user's display name ("Istvan Makary"); empty if it can't be read.
+    private func userName() async -> String {
+        (try? await store.connection.command(.object(["type": .string("auth/current_user")])))?["name"]?.string ?? ""
     }
 }

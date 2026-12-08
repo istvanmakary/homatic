@@ -24,8 +24,8 @@ final class PushManager {
         permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
-    /// Permission → APNs token → registration in HA.
-    func enable() async {
+    /// Permission → APNs token → registration in HA, named after the HA user (`userName`).
+    func enable(userName: String) async {
         error = nil
         busy = true; defer { busy = false }
         do {
@@ -36,7 +36,7 @@ final class PushManager {
                 return
             }
             let token = PushRegistration.token(try await deviceToken())
-            let r = try await register(token)
+            let r = try await register(token, name: PushRegistration.deviceName(user: userName, model: UIDevice.current.model))
             r.save()
             registration = r
         } catch {
@@ -104,18 +104,17 @@ final class PushManager {
 
     // MARK: - Home Assistant
 
-    private func register(_ token: String) async throws -> PushRegistration {
+    private func register(_ token: String, name: String) async throws -> PushRegistration {
         var body = deviceInfo(token)
         body["device_id"] = .string(UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString)
         body["app_id"] = .string(Bundle.main.bundleIdentifier ?? "com.istvanmakary.homatic")
         body["app_name"] = .string("Homatic")
-        body["device_name"] = .string(PushRegistration.deviceName)
+        body["device_name"] = .string(name)
         body["os_name"] = .string("iOS")
         body["supports_encryption"] = .bool(false)
         let reply = try await HAQuickClient.post("api/mobile_app/registrations", .object(body))
         guard let id = reply["webhook_id"]?.string else { throw HAError.server("mobile_app: no webhook_id") }
-        return PushRegistration(webhookID: id, pushToken: token,
-                                service: "mobile_app_" + PushRegistration.deviceName.lowercased())
+        return PushRegistration(webhookID: id, pushToken: token, service: PushRegistration.service(deviceName: name))
     }
 
     private func updateRegistration(_ webhookID: String, token: String) async throws {

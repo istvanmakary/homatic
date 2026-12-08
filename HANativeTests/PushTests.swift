@@ -57,6 +57,15 @@ import UserNotifications
         #expect(d?["entity_id"]?.string == "light.x")
     }
 
+    @Test func deviceNameAndService() {
+        let name = PushRegistration.deviceName(user: "Istvan Makary", model: "iPhone")
+        #expect(name == "Istvan Makary’s iPhone Homatic")
+        // Same slug as HA's: the Companion app's "Istvan Makary’s iPhone" is mobile_app_istvan_makarys_iphone.
+        #expect(PushRegistration.service(deviceName: name) == "mobile_app_istvan_makarys_iphone_homatic")
+        #expect(PushRegistration.service(deviceName: "Makáry István iPhone-ja") == "mobile_app_makary_istvan_iphone_ja")
+        #expect(PushRegistration.deviceName(user: " ", model: "iPhone") == "iPhone Homatic")
+    }
+
     @Test func pushTokenCarriesEnvironment() {
         #expect(PushRegistration.token(Data([0x0a, 0xff])) == "sandbox:0aff")
     }
