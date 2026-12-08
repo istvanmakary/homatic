@@ -22,6 +22,16 @@ Külső függőség nincs. iOS 18+, Xcode 27.
   SSID-alapú döntés nincs: az „Access WiFi Information” képességet az ingyenes (personal) Apple team nem támogatja.
 - **Csúszkák:** tap a csúszkán → +/- gombok; húzás a csúszkán; hosszan nyomva bárhol a kártyán és jobbra-balra húzva állítja
   (mozdulat nélkül elengedve: hold_action). Lámpánál tap a csúszkán kívül = toggle.
+- **Siri / Shortcuts** (`Intents/`, App Intents – extension és Siri entitlement nem kell): kapcsolás, be/ki, nyitás/feloldás,
+  jelenet/szkript, állapot-lekérdezés. A frázisok angolok (`AppShortcuts.xcstrings`; a Siri nem beszél magyarul), pl.
+  „Turn on *nappali lámpa* in Homatic”. Az entitáslista minden csatlakozás után az app containerbe mentődik
+  (`siri-catalog.json`, rejtett és diagnosztikai entitások nélkül), így Siri UI és szerver nélkül is látja. Hogy Siri mit
+  használhat, azt a **Profil → Siri, widgetek és Parancsok** dönti el (alapból semmit): kategóriánként „Mind” (a később jövő entitások is),
+  és egyenként be/ki (`Intents/SiriExposure.swift`, UserDefaults `siri_exposure`; a HA-ban nem változik semmi). Kikapcsolt entitást
+  mentett parancs sem futtat; a névegyezés kis/nagybetű-
+  és ékezetfüggetlen. Futáskor ha az app előtérben és csatlakozva van, annak socketjét használja, különben egy REST kérés
+  (`Core/HAQuickClient.swift`) ugyanazzal a helyi/távoli útvonalválasztással. Zár feloldása / redőny-kapu nyitása csak feloldott
+  telefonon, vagy az „Open …” akcióval Face ID után.
 - `Core/` – `HAConnection` (WebSocket, auth, parancsok, feliratkozások, újracsatlakozás), `HAStore` (entitások – mindegyik külön
   `@Observable`, így csak az érintett kártya rajzolódik újra), formázás, MDI → SF Symbol ikonok.
 - `Lovelace/` – akciók (tap/hold/icon_tap, megerősítés, navigate `#hash` → Bubble pop-up), láthatóság (screen / state /
@@ -120,6 +130,25 @@ Szerver nélkül, determinisztikus adatokkal végignézhető minden kártya × �
   javítsd. A fixture-t ne frissítsd közben (új adat = minden dashboard kép CHANGED, elfedi a valódi hibát): friss
   pillanatkép (`scripts/fixture.mjs`) külön lépés, utána a `dashboard-*` képek újra-elfogadásával.
 
+## Widgetek (`HomaticWidgets` extension)
+- **Control Center / zárolt képernyő / Action gomb:** „Home Assistant eszköz” (be/ki), „Zár vagy redőny/kapu” (nyitás/
+  feloldás zárolt telefonon Face ID-t kér, `authenticationPolicy`), „Home Assistant jelenet” (gomb).
+- **Kezdőképernyő:** Kapcsolók (kicsi 1, közepes 4, nagy 8 entitás; koppintás = kapcsolás, zár/redőny csak feloldott
+  telefonon), Állapot (kicsi/közepes + zárolt képernyő: kör, téglalap, sor; koppintás → `homatic://entity/<id>` →
+  more-info az appban).
+- **Állapotok:** több entitás egy widgetben (kicsi 2, közepes 4, nagy 8, zárolt képernyő téglalap 3 sor); közepes / nagy
+  méretben soronként külön link az entitásra.
+- **Live Activity:** more-info → „Követés Live Activityben”. Push nincs: csak amíg az app fut, addig frissül.
+- Az entitás a widget szerkesztésében választható, ugyanabból a listából, amit a Sirinek engedélyeztél (Profil → Siri, widgetek
+  és Parancsok; `SiriExposure`, App Group). Ha utólag kikapcsolod, a widget „Nincs bekapcsolva” lesz, és nem kapcsol.
+- Közös kód: `Shared/` (mindkét target tagja). App Group `group.com.istvanmakary.homatic`: címek (UserDefaults suite),
+  `siri-catalog.json`, `widget-states.json` (a widgeteken lévő entitások utolsó állapota). Token: megosztott Keychain-csoport
+  `<team>.com.istvanmakary.homatic.shared`; a régi tételt és a régi UserDefaults-címeket az app első indításkor átmozgatja.
+- A widget csak REST-et használ (`HAQuickClient`, local → remote), 20 percenként frissül, hibánál a cache-ből rajzol
+  (offline jel). Amíg az app fut, a socket változásait legfeljebb percenként a cache-be írja és újrarajzoltatja a widgeteket
+  (`Core/WidgetSync.swift`).
+- Verzió: a `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` az extension targetben is szerepel, a kettőnek egyeznie kell.
+
 ## Hiányzik / ötletek
 card_mod CSS (szándékosan nincs), scheduler-card szerkesztő, tile `features`, kamera élőkép (most 10 mp-es állókép),
-offline cache az utolsó állapotról, widgetek / Control Center, push.
+offline cache az utolsó állapotról (az appban; a widgeteknek már van), Live Activity push-frissítés (APNs), push.

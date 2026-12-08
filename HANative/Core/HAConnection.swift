@@ -2,34 +2,13 @@ import Foundation
 import Network
 import Observation
 
-enum HAError: LocalizedError {
-    case notConnected
-    case authFailed(String)
-    case server(String)
-    case timeout
-    case notHome
-
-    var errorDescription: String? {
-        switch self {
-        case .notConnected: return String(localized: "Not connected")
-        case .authFailed(let m): return String(localized: "Authentication failed: \(m)")
-        case .server(let m): return m
-        case .timeout: return String(localized: "The server is not responding")
-        case .notHome: return String(localized: "The local address is unreachable and no remote address is set")
-        }
-    }
-}
-
 /// Home Assistant WebSocket API client: commands, subscriptions, automatic reconnect,
 /// and local ↔ remote (Nabu Casa) switching when the network changes.
 @Observable
 @MainActor
 final class HAConnection {
     enum Status: Equatable { case disconnected, connecting, connected, failed(String) }
-    enum Route: Equatable {
-        case local, remote
-        var title: String { self == .local ? String(localized: "Local") : String(localized: "Remote") }
-    }
+    typealias Route = HARoute
 
     private(set) var status: Status = .disconnected
     private(set) var credentials: Credentials
@@ -154,31 +133,16 @@ final class HAConnection {
     /// Local on a home Wi-Fi (by name, if set and readable); without a readable name, local when it answers like an
     /// HA server (checked without the token). Cellular, other Wi-Fi, or local failing → remote.
     private func pickRoute() async -> (URL, Route)? {
-        let c = credentials
-        guard let local = c.localURL else { return c.remoteURL.map { ($0, .remote) } }
-        guard let remote = c.remoteURL else { return (local, .local) }
-        if let p = pathMonitor?.currentPath, p.status == .satisfied,
-           !p.usesInterfaceType(.wifi), !p.usesInterfaceType(.wiredEthernet) { return (remote, .remote) }
-        if let t = localFailedAt, Date().timeIntervalSince(t) < 60 { return (remote, .remote) }
-        if !c.homeSSIDs.isEmpty, let ssid = await WiFi.currentSSID() {
-            return c.homeSSIDs.contains(ssid) ? (local, .local) : (remote, .remote)
-        }
-        return await Self.looksLikeHA(local) ? (local, .local) : (remote, .remote)
+        await Self.pickRoute(credentials, path: pathMonitor?.currentPath, localFailedAt: localFailedAt)
     }
 
-    /// The token only goes to a local address that answers `GET /api/` with 401 – an HA server – within 2.5 s (a cold .local lookup can take ~1.6 s).
-    /// Keeps it off random hosts on other networks, and decides local vs remote fast.
+    /// Shared with the headless clients (`HAQuickClient`: Siri, widgets).
+    static func pickRoute(_ c: Credentials, path: NWPath?, localFailedAt: Date? = nil) async -> (URL, Route)? {
+        await HARoute.pick(c, path: path, localFailedAt: localFailedAt)
+    }
+
     static func looksLikeHA(_ base: URL, timeout: TimeInterval = 2.5) async -> Bool {
-        var req = URLRequest(url: base.appendingPathComponent("api/"))
-        req.timeoutInterval = timeout
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = timeout
-        config.timeoutIntervalForResource = timeout
-        config.waitsForConnectivity = false
-        let session = URLSession(configuration: config)
-        defer { session.finishTasksAndInvalidate() }
-        guard let (_, resp) = try? await session.data(for: req), let http = resp as? HTTPURLResponse else { return false }
-        return http.statusCode == 401
+        await HARoute.looksLikeHA(base, timeout: timeout)
     }
 
     private func startPathMonitor() {

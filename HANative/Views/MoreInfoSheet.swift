@@ -7,6 +7,7 @@ struct MoreInfoSheet: View {
     var icon: String?
     @Environment(HAStore.self) private var store
     @State private var logbook = LogbookModel()
+    private var activities: LiveActivities { .shared }
 
     var body: some View {
         let e = store.entity(entityID)
@@ -42,6 +43,7 @@ struct MoreInfoSheet: View {
                 if showsLogbook(e) {
                     EntityLogbookSections(entity: e, model: logbook)
                 }
+                liveActivity(e)
                 Section("Attributes") {
                     ForEach(e.attributes.keys.sorted().filter { !hidden.contains($0) }, id: \.self) { k in
                         LabeledContent(Format.humanize(k), value: Format.attributeText(e, k) ?? e.attributes[k]?.displayString ?? "")
@@ -63,6 +65,21 @@ struct MoreInfoSheet: View {
     /// Stateless / momentary entities: nothing to chart.
     private static let noStatistics: Set<String> = ["button", "input_button", "scene", "script", "event", "image", "camera",
                                                     "notify", "tts", "stt", "conversation"]
+
+    /// Lock screen / Dynamic Island, updated while the app runs.
+    @ViewBuilder private func liveActivity(_ e: EntityModel) -> some View {
+        if activities.enabled, e.exists {
+            Section {
+                if activities.following.contains(e.id) {
+                    Button("Stop Live Activity", systemImage: "pin.slash") { activities.stop(e.id) }
+                } else {
+                    Button("Follow in Live Activity", systemImage: "pin") { activities.start(e) }
+                }
+            } footer: {
+                Text("Shows the state on the lock screen. Updates while Homatic is open.")
+            }
+        }
+    }
 
     private func statisticsLink(_ e: EntityModel) -> some View {
         NavigationLink {

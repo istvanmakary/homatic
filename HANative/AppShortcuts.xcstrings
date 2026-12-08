@@ -1,0 +1,95 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Toggle ${entity} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Toggle ${entity} in ${applicationName}",
+              "Toggle the ${entity} in ${applicationName}",
+              "Toggle ${entity} with ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Turn on ${entity} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Turn on ${entity} in ${applicationName}",
+              "Turn on the ${entity} in ${applicationName}",
+              "Switch on ${entity} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Turn off ${entity} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Turn off ${entity} in ${applicationName}",
+              "Turn off the ${entity} in ${applicationName}",
+              "Switch off ${entity} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Open ${entity} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Open ${entity} in ${applicationName}",
+              "Open the ${entity} in ${applicationName}",
+              "Unlock ${entity} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Activate ${entity} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Activate ${entity} in ${applicationName}",
+              "Run ${entity} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "What's ${entity} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "What's ${entity} in ${applicationName}",
+              "What is the state of ${entity} in ${applicationName}",
+              "Check ${entity} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

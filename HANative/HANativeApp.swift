@@ -9,6 +9,7 @@ struct HANativeApp: App {
     init() {
         // Covers (music) and dashboard pictures come back from disk instead of the network.
         URLCache.shared = URLCache(memoryCapacity: 64 * 1024 * 1024, diskCapacity: 512 * 1024 * 1024)
+        AppIntentsBridge.shared.install()
     }
 
     var body: some Scene {
@@ -99,6 +100,8 @@ struct RootView: View {
     /// Set after the first failed attempt: the loading screen offers the server settings (e.g. away without a remote URL).
     @State private var connectFailed = false
     @State private var showServerSettings = false
+    /// Opened from a widget / Live Activity (`homatic://entity/<id>`).
+    @State private var linkedEntity: String?
     @AppStorage("last_dashboard") private var lastDashboard = ""
     @AppStorage(DashboardOrder.key) private var dashboardOrder = ""
     @Environment(\.scenePhase) private var scenePhase
@@ -135,9 +138,7 @@ struct RootView: View {
                 ReloginView(credentials: store.credentials, onSignIn: onSignIn, onSignOut: signOut)
             } else if store.dashboards.isEmpty {
                 VStack(spacing: 12) {
-                    ProgressView()
-                    Text(statusText).font(.footnote).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                    LoadingView(text: statusText)
                     if connectFailed {
                         Button { showServerSettings = true } label: {
                             Label("Server settings", systemImage: "server.rack")
@@ -200,7 +201,13 @@ struct RootView: View {
         }
         .environment(store)
         .errorToast(store)
-        .onAppear { store.start() }
+        .onAppear {
+            store.start()
+            #if DEBUG
+            if store.connection.mock != nil { return } // offline run: Siri keeps using the real server
+            #endif
+            AppIntentsBridge.shared.store = store
+        }
         .onChange(of: store.dashboards) { _, list in
             guard tab.isEmpty else { return }
             var wanted = lastDashboard
@@ -210,6 +217,14 @@ struct RootView: View {
             if let d = list.first(where: { $0.id == wanted }) { open(d) } else { tab = tabDashboards.first?.id ?? Self.profileTab }
         }
         .onChange(of: tab) { _, t in if t != Self.profileTab { lastDashboard = t } }
+        .onOpenURL { url in
+            if let id = DeepLink.entityID(url) { linkedEntity = id }
+        }
+        .sheet(item: Binding(get: { linkedEntity.map(IdentifiedString.init) }, set: { linkedEntity = $0?.id })) { item in
+            MoreInfoSheet(entityID: item.id)
+                .presentationDetents([.medium, .large])
+                .environment(store)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.connection.appBecameActive() }
         }
@@ -232,6 +247,8 @@ struct RootView: View {
         let connection = store.connection
         Task { await connection.signOut() } // stops now, revokes the refresh token in the background
         Credentials.clear()
+        EntityCatalog.clear()
+        WidgetSync.clear()
         onSignOut()
     }
 
@@ -269,34 +286,34 @@ struct ProfileView: View {
                     }
                 }
             }
-            Section("Appearance") {
-                Picker("Appearance", selection: $appearance) {
-                    ForEach(Appearance.allCases) { Text($0.title).tag($0.rawValue) }
+            Section("Settings") {
+                NavigationLink { ServerSettingsView() } label: {
+                    LabeledContent {
+                        Text(store.connection.shortStatus)
+                    } label: {
+                        Label("Server", systemImage: "server.rack")
+                        if let url = store.connection.baseURL { Text(url.host() ?? url.absoluteString) }
+                    }
                 }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-            }
-            Section {
-                Picker("Language", selection: $language) {
-                    ForEach(AppLanguage.allCases) { Text($0.title).tag($0.rawValue) }
+                NavigationLink { AppearanceSettingsView() } label: {
+                    LabeledContent {
+                        Text((Appearance(rawValue: appearance) ?? .dark).title)
+                    } label: {
+                        Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    }
                 }
-                .onChange(of: language) { _, l in AppLanguage.apply(l) }
-            } footer: {
-                if language != AppLanguage.atLaunch.rawValue {
-                    Text("The new language takes effect after the app is restarted.")
+                NavigationLink { LanguageSettingsView() } label: {
+                    LabeledContent {
+                        Text((AppLanguage(rawValue: language) ?? .system).title)
+                    } label: {
+                        Label("Language", systemImage: "globe")
+                    }
                 }
-            }
-            Section("Server") {
-                LabeledContent("Status", value: statusText)
-                if let url = store.connection.baseURL {
-                    LabeledContent("Address", value: url.host() ?? url.absoluteString)
-                }
-                LabeledContent("Entities", value: "\(store.entityIDs.count)")
-                NavigationLink("Addresses and home Wi-Fi") { ServerSettingsView() }
-            }
-            Section("Navigation") {
                 NavigationLink { DashboardOrderView() } label: {
                     Label("Dashboard order", systemImage: "arrow.up.arrow.down")
+                }
+                NavigationLink { SiriSettingsScreen() } label: {
+                    Label("Siri, Widgets & Shortcuts", systemImage: "waveform")
                 }
             }
             Section {
@@ -304,15 +321,6 @@ struct ProfileView: View {
             }
         }
         .navigationTitle("Profile")
-    }
-
-    private var statusText: String {
-        switch store.connection.status {
-        case .connected: return String(localized: "Connected") + (store.connection.route.map { " · \($0.title)" } ?? "")
-        case .connecting: return String(localized: "Connecting…")
-        case .disconnected: return String(localized: "Disconnected")
-        case .failed(let m): return m
-        }
     }
 }
 

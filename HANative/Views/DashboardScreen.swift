@@ -68,7 +68,8 @@ struct DashboardScreen: View {
                     }
                     .refreshable { await store.hardRefresh() }
                 } else {
-                    ProgressView()
+                    // Fill the GeometryReader: on its own the loader sits in the top-left corner.
+                    LoadingView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .background(AppBackground())

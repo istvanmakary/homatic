@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The music tab's gear: speaker volumes, which sources the home page / library show, speaker grouping.
+/// The music tab's gear: speaker volumes up front; sources and speaker grouping on their own sub-pages.
 struct MusicSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -25,8 +25,7 @@ struct MusicSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 volumes(m)
-                sources(m)
-                MusicGrouping()
+                pages(m)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -54,34 +53,93 @@ struct MusicSettingsView: View {
         }
     }
 
-    private func sources(_ m: MusicModel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            MusicSectionHeader(title: String(localized: "Sources"))
-            Text("The home page and the library show these. Search always covers every source.")
-                .font(Typo.caption).foregroundStyle(.secondary)
-            if m.providers.isEmpty {
-                Text("The sources can't be loaded.").font(Typo.caption).foregroundStyle(.secondary).card(padding: 14)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(m.providers) { p in
-                        Toggle(isOn: Binding(get: { !m.hiddenSources.contains(p.id) }, set: { on in
-                            Actions.selection()
-                            if on { m.hiddenSources.remove(p.id) } else { m.hiddenSources.insert(p.id) }
-                        })) {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(p.name).font(Typo.tileName)
-                                let kind = MAItem.providerName(p.domain)
-                                if kind != p.name { Text(kind).font(Typo.caption).foregroundStyle(.secondary) }
-                            }
-                        }
-                        .tint(Theme.accent)
-                        .padding(.vertical, 8)
-                        if p.id != m.providers.last?.id { Divider() }
-                    }
-                }
-                .card(padding: 14)
+    /// Everything but the volumes lives on its own sub-page.
+    private func pages(_ m: MusicModel) -> some View {
+        let shown = m.providers.filter { !m.hiddenSources.contains($0.id) }.count
+        let groups = m.groupableSpeakers.filter { m.leader(of: $0).id == $0.id && m.groupMembers(of: $0).count > 1 }.count
+        return VStack(spacing: 0) {
+            NavigationLink { MusicSourcesView() } label: {
+                pageRow(String(localized: "Sources"), symbol: "square.stack",
+                        detail: m.providers.isEmpty ? nil : String(localized: "\(shown) of \(m.providers.count) on"))
             }
+            .buttonStyle(.plain)
+            Divider().padding(.leading, 42)
+            NavigationLink { MusicGroupingView() } label: {
+                pageRow(String(localized: "Grouping"), symbol: "hifispeaker.2",
+                        detail: groups == 0 ? String(localized: "Separate") : String(localized: "\(groups) groups"))
+            }
+            .buttonStyle(.plain)
         }
+        .padding(.horizontal, 14)
+        .card(padding: 0)
+    }
+
+    private func pageRow(_ title: String, symbol: String, detail: String?) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 28)
+            Text(title).font(.body)
+            Spacer()
+            if let detail { Text(detail).font(Typo.caption).foregroundStyle(.secondary) }
+            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Music settings → Sources: which accounts the home page and the library show.
+struct MusicSourcesView: View {
+    @Environment(HAStore.self) private var store
+
+    var body: some View {
+        let m = store.music!
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("The home page and the library show these. Search always covers every source.")
+                    .font(Typo.caption).foregroundStyle(.secondary)
+                if m.providers.isEmpty {
+                    Text("The sources can't be loaded.").font(Typo.caption).foregroundStyle(.secondary).card(padding: 14)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(m.providers) { p in
+                            Toggle(isOn: Binding(get: { !m.hiddenSources.contains(p.id) }, set: { on in
+                                Actions.selection()
+                                if on { m.hiddenSources.remove(p.id) } else { m.hiddenSources.insert(p.id) }
+                            })) {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(p.name).font(Typo.tileName)
+                                    let kind = MAItem.providerName(p.domain)
+                                    if kind != p.name { Text(kind).font(Typo.caption).foregroundStyle(.secondary) }
+                                }
+                            }
+                            .tint(Theme.accent)
+                            .padding(.vertical, 8)
+                            if p.id != m.providers.last?.id { Divider() }
+                        }
+                    }
+                    .card(padding: 14)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+        .background(AppBackground())
+        .navigationTitle("Sources")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Music settings → Grouping.
+struct MusicGroupingView: View {
+    var body: some View {
+        ScrollView {
+            MusicGrouping()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+        }
+        .background(AppBackground())
+        .navigationTitle("Grouping")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -100,7 +158,6 @@ private struct MusicGrouping: View {
         let speakers = m.groupableSpeakers
         let units = speakers.filter { m.leader(of: $0).id == $0.id }
         VStack(alignment: .leading, spacing: 8) {
-            MusicSectionHeader(title: String(localized: "Grouping"))
             Text("Drag a speaker onto another to group them. Only speakers that can play together accept it.")
                 .font(Typo.caption).foregroundStyle(.secondary)
             if speakers.isEmpty {
@@ -111,8 +168,23 @@ private struct MusicGrouping: View {
                 }
                 if units.contains(where: { m.groupMembers(of: $0).count > 1 }) { ungroupArea(m) }
             }
+            hiddenNote(m.speakers.filter { s in !speakers.contains { $0.id == s.id } })
         }
         .animation(.snappy(duration: 0.25), value: units.map { m.groupMembers(of: $0).map(\.id) })
+    }
+
+    /// Speakers MA can't sync (e.g. a plain UPnP player) are left out of the grid; say so, and name them.
+    private func hiddenNote(_ left: [EntityModel]) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Only speakers that support grouping are shown here.")
+                if !left.isEmpty { Text("Not shown: \(left.map(\.name).formatted(.list(type: .and)))") }
+            }
+        } icon: {
+            Image(systemName: "info.circle")
+        }
+        .font(Typo.caption).foregroundStyle(.secondary)
+        .padding(.top, 6)
     }
 
     private func unitCard(_ leader: EntityModel, _ m: MusicModel) -> some View {

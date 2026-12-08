@@ -57,6 +57,9 @@ struct Credentials: Equatable {
     private static let remoteKey = "ha_remote_url"
     private static let keychainVersionKey = "keychain_v2"
 
+    /// Shared with the widget extension (App Group).
+    private static var defaults: UserDefaults { AppGroup.defaults }
+
     /// Debug builds can be pointed at a server via launch environment (HA_URL / HA_TOKEN); never persisted.
     static func load() -> Credentials? {
         #if DEBUG
@@ -65,7 +68,8 @@ struct Credentials: Equatable {
             return Credentials(localURL: url, auth: .longLived(t))
         }
         #endif
-        let d = UserDefaults.standard
+        migrateDefaultsToGroup()
+        let d = defaults
         guard let auth = keychainRead() else { return nil }
         migrateKeychainIfNeeded()
         var c = Credentials(localURL: d.string(forKey: localKey).flatMap(URL.init(string:)),
@@ -82,7 +86,7 @@ struct Credentials: Equatable {
     }
 
     func save() {
-        let d = UserDefaults.standard
+        let d = Self.defaults
         d.set(localURL?.absoluteString, forKey: Self.localKey)
         d.set(remoteURL?.absoluteString, forKey: Self.remoteKey)
         d.set(homeSSIDs, forKey: Self.ssidKey)
@@ -90,24 +94,76 @@ struct Credentials: Equatable {
     }
 
     static func clear() {
-        let d = UserDefaults.standard
-        for k in [legacyURLKey, localKey, remoteKey, ssidKey] { d.removeObject(forKey: k) }
+        for d in [defaults, .standard] {
+            for k in [legacyURLKey, localKey, remoteKey, ssidKey] { d.removeObject(forKey: k) }
+        }
         SecItemDelete(baseQuery as CFDictionary)
+        SecItemDelete(legacyQuery as CFDictionary)
     }
 
+    /// Addresses saved by builds before the widgets were in the app's own defaults: moved to the group once.
+    /// No flag – the extension (whose own defaults are empty) must not mark it done before the app has run.
+    private static func migrateDefaultsToGroup() {
+        let old = UserDefaults.standard, new = defaults
+        guard old !== new, new.string(forKey: localKey) == nil, new.string(forKey: remoteKey) == nil,
+              new.string(forKey: legacyURLKey) == nil else { return }
+        let keys = [legacyURLKey, localKey, remoteKey, ssidKey]
+        guard keys.contains(where: { old.object(forKey: $0) != nil }) else { return }
+        for k in keys { if let v = old.object(forKey: k) { new.set(v, forKey: k) } }
+        for k in keys { old.removeObject(forKey: k) }
+    }
+
+    /// The shared Keychain group (app + widgets), when the build has it.
     private static var baseQuery: [String: Any] {
+        var q = legacyQuery
+        if let group = AppGroup.keychainGroup { q[kSecAttrAccessGroup as String] = group }
+        return q
+    }
+
+    /// Any group: finds items written by builds before the shared group (the app's own group).
+    private static var legacyQuery: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
          kSecAttrAccount as String: "token"]
     }
 
     /// JSON-encoded `Auth`; items written by older builds are the bare long-lived token.
+    /// Moves an item from before the shared group into it first (only the app can see those).
     private static func keychainRead() -> Auth? {
-        var q = baseQuery
+        if let a = read(baseQuery) { return a }
+        guard AppGroup.keychainGroup != nil, let (old, group) = legacyItem() else { return nil }
+        if add(old, baseQuery) == errSecSuccess, let group {
+            var q = legacyQuery
+            q[kSecAttrAccessGroup as String] = group
+            SecItemDelete(q as CFDictionary)
+        }
+        return decode(old)
+    }
+
+    /// The item outside the shared group, with the group it is in.
+    private static func legacyItem() -> (Data, String?)? {
+        var q = legacyQuery
+        q[kSecReturnData as String] = true
+        q[kSecReturnAttributes as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let item = out as? [String: Any],
+              let data = item[kSecValueData as String] as? Data else { return nil }
+        return (data, item[kSecAttrAccessGroup as String] as? String)
+    }
+
+    private static func read(_ query: [String: Any]) -> Auth? { readData(query).flatMap(decode) }
+
+    private static func readData(_ query: [String: Any]) -> Data? {
+        var q = query
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess else { return nil }
+        return out as? Data
+    }
+
+    private static func decode(_ d: Data) -> Auth? {
         if let a = try? JSONDecoder().decode(Auth.self, from: d) { return a }
         return String(data: d, encoding: .utf8).flatMap { $0.isEmpty ? nil : .longLived($0) }
     }
@@ -117,17 +173,22 @@ struct Credentials: Equatable {
 
     private static func keychainWrite(_ auth: Auth) {
         guard let data = try? JSONEncoder().encode(auth) else { return }
-        SecItemDelete(baseQuery as CFDictionary)
-        var q = baseQuery
+        SecItemDelete(legacyQuery as CFDictionary)
+        if add(data, baseQuery) != errSecSuccess { add(data, legacyQuery) }
+    }
+
+    @discardableResult
+    private static func add(_ data: Data, _ query: [String: Any]) -> OSStatus {
+        var q = query
         q[kSecValueData as String] = data
         q[kSecAttrAccessible as String] = accessibility
-        SecItemAdd(q as CFDictionary, nil)
+        return SecItemAdd(q as CFDictionary, nil)
     }
 
     /// Tokens saved by older builds were AfterFirstUnlock (backed up / migratable) – tighten once.
     private static func migrateKeychainIfNeeded() {
-        guard !UserDefaults.standard.bool(forKey: keychainVersionKey) else { return }
+        guard !defaults.bool(forKey: keychainVersionKey) else { return }
         let status = SecItemUpdate(baseQuery as CFDictionary, [kSecAttrAccessible as String: accessibility] as CFDictionary)
-        if status == errSecSuccess { UserDefaults.standard.set(true, forKey: keychainVersionKey) }
+        if status == errSecSuccess { defaults.set(true, forKey: keychainVersionKey) }
     }
 }

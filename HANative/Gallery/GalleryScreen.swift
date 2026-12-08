@@ -207,6 +207,33 @@ struct StoryCanvas: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .environment(\.screenWidth, width)
                 .environment(\.colorScheme, scheme)
+        } else if case .siri(let siri) = story.kind {
+            SiriStoryScreen(story: siri)
+                .frame(width: width, height: siri.height)
+                .background(AppBackground())
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .environment(\.screenWidth, width)
+                .environment(\.colorScheme, scheme)
+        } else if case .profile(let profile) = story.kind {
+            ProfileStoryScreen(story: profile)
+                .frame(width: width, height: profile.height)
+                .background(AppBackground())
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .environment(\.screenWidth, width)
+                .environment(\.colorScheme, scheme)
+        } else if case .widget(let widget) = story.kind {
+            WidgetStoryCanvas(story: widget)
+                .frame(width: width, alignment: .topLeading)
+                .padding(.vertical, 8)
+                .background(AppBackground())
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .environment(\.colorScheme, scheme)
+        } else if case .loading(let height) = story.kind {
+            LoadingView(animates: false)
+                .frame(width: width, height: height)
+                .background(AppBackground())
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .environment(\.colorScheme, scheme)
         } else {
             canvas
         }
@@ -217,7 +244,7 @@ struct StoryCanvas: View {
             switch story.kind {
             case .card: SectionView(section: ["cards": [story.config]])
             case .view: ViewRenderer(view: story.config, width: width)
-            case .music: EmptyView()
+            case .music, .siri, .profile, .loading, .widget: EmptyView()
             }
         }
         .padding(12)

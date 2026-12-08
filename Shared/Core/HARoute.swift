@@ -1,0 +1,61 @@
+import Foundation
+import Network
+
+enum HAError: LocalizedError {
+    case notConnected
+    case authFailed(String)
+    case server(String)
+    case timeout
+    case notHome
+
+    var errorDescription: String? {
+        switch self {
+        case .notConnected: return String(localized: "Not connected")
+        case .authFailed(let m): return String(localized: "Authentication failed: \(m)")
+        case .server(let m): return m
+        case .timeout: return String(localized: "The server is not responding")
+        case .notHome: return String(localized: "The local address is unreachable and no remote address is set")
+        }
+    }
+}
+
+/// Local vs remote (Nabu Casa): shared by the app's socket (`HAConnection`) and the headless REST client
+/// (`HAQuickClient`: Siri, widgets), which has no path monitor of its own – it passes a one-off path.
+enum HARoute: Equatable {
+    case local, remote
+
+    var title: String { self == .local ? String(localized: "Local") : String(localized: "Remote") }
+
+    /// The Wi-Fi name, where it can be read (the app sets this; the widget extension has no location access).
+    @MainActor static var currentSSID: (@MainActor () async -> String?)?
+
+    /// Local on a home Wi-Fi (by name, if set and readable); without a readable name, local when it answers like an
+    /// HA server (checked without the token). Cellular, other Wi-Fi, or local failing → remote.
+    @MainActor
+    static func pick(_ c: Credentials, path: NWPath?, localFailedAt: Date? = nil) async -> (URL, HARoute)? {
+        guard let local = c.localURL else { return c.remoteURL.map { ($0, .remote) } }
+        guard let remote = c.remoteURL else { return (local, .local) }
+        if let p = path, p.status == .satisfied,
+           !p.usesInterfaceType(.wifi), !p.usesInterfaceType(.wiredEthernet) { return (remote, .remote) }
+        if let t = localFailedAt, Date().timeIntervalSince(t) < 60 { return (remote, .remote) }
+        if !c.homeSSIDs.isEmpty, let ssid = await currentSSID?() {
+            return c.homeSSIDs.contains(ssid) ? (local, .local) : (remote, .remote)
+        }
+        return await looksLikeHA(local) ? (local, .local) : (remote, .remote)
+    }
+
+    /// The token only goes to a local address that answers `GET /api/` with 401 – an HA server – within 2.5 s (a cold .local lookup can take ~1.6 s).
+    /// Keeps it off random hosts on other networks, and decides local vs remote fast.
+    static func looksLikeHA(_ base: URL, timeout: TimeInterval = 2.5) async -> Bool {
+        var req = URLRequest(url: base.appendingPathComponent("api/"))
+        req.timeoutInterval = timeout
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = timeout
+        config.timeoutIntervalForResource = timeout
+        config.waitsForConnectivity = false
+        let session = URLSession(configuration: config)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (_, resp) = try? await session.data(for: req), let http = resp as? HTTPURLResponse else { return false }
+        return http.statusCode == 401
+    }
+}

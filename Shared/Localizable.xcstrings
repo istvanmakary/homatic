@@ -4290,6 +4290,979 @@
           }
         }
       }
+    },
+    "%@" : {
+      "shouldTranslate" : false
+    },
+    "%@ can't do that." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezt a(z) %@ nem tudja."
+          }
+        }
+      }
+    },
+    "%@ is %@." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@."
+          }
+        }
+      }
+    },
+    "%@ isn't available in Home Assistant." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ nem érhető el a Home Assistantben."
+          }
+        }
+      }
+    },
+    "Activated %@." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aktiválva."
+          }
+        }
+      }
+    },
+    "Activates a scene, runs a script or presses a button." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivál egy jelenetet, futtat egy szkriptet vagy megnyom egy gombot."
+          }
+        }
+      }
+    },
+    "Buttons" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gombok"
+          }
+        }
+      }
+    },
+    "Climate" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klíma"
+          }
+        }
+      }
+    },
+    "Connection" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolat"
+          }
+        }
+      }
+    },
+    "Covers and gates" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redőnyök és kapuk"
+          }
+        }
+      }
+    },
+    "Device" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz"
+          }
+        }
+      }
+    },
+    "Device State" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Állapot"
+          }
+        }
+      }
+    },
+    "Fans" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventilátorok"
+          }
+        }
+      }
+    },
+    "Get Device State" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz állapota"
+          }
+        }
+      }
+    },
+    "Get the state of ${entity}" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${entity} állapota"
+          }
+        }
+      }
+    },
+    "Home Assistant error (HTTP %lld)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home Assistant hiba (HTTP %lld)"
+          }
+        }
+      }
+    },
+    "Lights" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lámpák"
+          }
+        }
+      }
+    },
+    "Loading…" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betöltés…"
+          }
+        }
+      }
+    },
+    "Locks" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zárak"
+          }
+        }
+      }
+    },
+    "Media players" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Médialejátszók"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy sem"
+          }
+        }
+      }
+    },
+    "Open ${entity}" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${entity} nyitása"
+          }
+        }
+      }
+    },
+    "Open or Unlock" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyitás / zár feloldása"
+          }
+        }
+      }
+    },
+    "Opening %@." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nyílik."
+          }
+        }
+      }
+    },
+    "Run ${entity}" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${entity} futtatása"
+          }
+        }
+      }
+    },
+    "Run Scene" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelenet"
+          }
+        }
+      }
+    },
+    "Run Scene or Script" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelenet vagy szkript futtatása"
+          }
+        }
+      }
+    },
+    "Scene or script" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelenet vagy szkript"
+          }
+        }
+      }
+    },
+    "Scenes" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelenetek"
+          }
+        }
+      }
+    },
+    "Scripts" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szkriptek"
+          }
+        }
+      }
+    },
+    "Sensors" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szenzorok"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beállítások"
+          }
+        }
+      }
+    },
+    "Sign in to Homatic first." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előbb jelentkezz be a Homaticba."
+          }
+        }
+      }
+    },
+    "Switches" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolók"
+          }
+        }
+      }
+    },
+    "Tells the current state of a Home Assistant device or sensor." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megmondja egy Home Assistant eszköz vagy szenzor aktuális állapotát."
+          }
+        }
+      }
+    },
+    "The list fills in once the app has connected to Home Assistant." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A lista akkor töltődik fel, amikor az app csatlakozott a Home Assistanthez."
+          }
+        }
+      }
+    },
+    "Toggle" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolás"
+          }
+        }
+      }
+    },
+    "Toggle ${entity}" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${entity} kapcsolása"
+          }
+        }
+      }
+    },
+    "Toggle Device" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz kapcsolása"
+          }
+        }
+      }
+    },
+    "Toggled %@." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ átkapcsolva."
+          }
+        }
+      }
+    },
+    "Turn Off" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kikapcsolás"
+          }
+        }
+      }
+    },
+    "Turn Off Device" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz kikapcsolása"
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekapcsolás"
+          }
+        }
+      }
+    },
+    "Turn On Device" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz bekapcsolása"
+          }
+        }
+      }
+    },
+    "Turn off ${entity}" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${entity} kikapcsolása"
+          }
+        }
+      }
+    },
+    "Turn on ${entity}" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${entity} bekapcsolása"
+          }
+        }
+      }
+    },
+    "Turned off %@." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kikapcsolva."
+          }
+        }
+      }
+    },
+    "Turned on %@." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bekapcsolva."
+          }
+        }
+      }
+    },
+    "Turns a Home Assistant device on or off, or runs a scene, script or button." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be- vagy kikapcsol egy Home Assistant eszközt, vagy futtat egy jelenetet, szkriptet, gombot."
+          }
+        }
+      }
+    },
+    "Turns off a Home Assistant device, closes a cover or locks a lock." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kikapcsol egy Home Assistant eszközt, bezár egy redőnyt vagy zárat."
+          }
+        }
+      }
+    },
+    "Turns on a Home Assistant device, opens a cover or runs a scene." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekapcsol egy Home Assistant eszközt, kinyit egy redőnyt vagy futtat egy jelenetet."
+          }
+        }
+      }
+    },
+    "Unlock your iPhone first, or say “Open %@ in Homatic”." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előbb oldd fel az iPhone-t, vagy mondd: „Open %@ in Homatic”."
+          }
+        }
+      }
+    },
+    "Unlocked %@." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ feloldva."
+          }
+        }
+      }
+    },
+    "Unlocks a lock or opens a cover. Asks for Face ID or the passcode first." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felold egy zárat vagy kinyit egy redőnyt, kaput. Előbb Face ID-t vagy kódot kér."
+          }
+        }
+      }
+    },
+    "With All on, entities added to Home Assistant later are included too; you can still turn single ones off below." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha a Mind be van kapcsolva, a később a Home Assistantbe kerülő entitások is bekerülnek; lent egyenként kikapcsolhatók."
+          }
+        }
+      }
+    },
+    "%lld groups" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld group"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld groups"
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld csoport"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld csoport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld on" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld bekapcsolva"
+          }
+        }
+      }
+    },
+    "Separate" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Külön"
+          }
+        }
+      }
+    },
+    "Only speakers that support grouping are shown here." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csak a csoportosítást támogató hangszórók látszanak itt."
+          }
+        }
+      }
+    },
+    "Not shown: %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem látszik: %@"
+          }
+        }
+      }
+    },
+    "Hold the widget and choose Edit Widget to pick devices." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartsd nyomva a widgetet, és a Widget szerkesztése alatt válaszd ki az eszközöket."
+          }
+        }
+      }
+    },
+    "Hold the widget and choose Edit Widget to pick a device." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartsd nyomva a widgetet, és a Widget szerkesztése alatt válassz eszközt."
+          }
+        }
+      }
+    },
+    "Offline – last known state" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline – utolsó ismert állapot"
+          }
+        }
+      }
+    },
+    "Tap to run" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppints a futtatáshoz"
+          }
+        }
+      }
+    },
+    "Devices" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszközök"
+          }
+        }
+      }
+    },
+    "Lock or cover" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zár vagy redőny/kapu"
+          }
+        }
+      }
+    },
+    "Sensor or device" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szenzor vagy eszköz"
+          }
+        }
+      }
+    },
+    "State" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Állapot"
+          }
+        }
+      }
+    },
+    "Turn Device On or Off" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz be- vagy kikapcsolása"
+          }
+        }
+      }
+    },
+    "Open or Close" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyitás vagy zárás"
+          }
+        }
+      }
+    },
+    "Home Assistant device" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home Assistant eszköz"
+          }
+        }
+      }
+    },
+    "Turns a light, switch or fan on or off." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lámpát, kapcsolót vagy ventilátort kapcsol be vagy ki."
+          }
+        }
+      }
+    },
+    "Home Assistant scene" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home Assistant jelenet"
+          }
+        }
+      }
+    },
+    "Locks or unlocks a lock, opens or closes a garage door or gate. Asks for Face ID on the lock screen." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zárat zár vagy nyit, garázskaput vagy kaput nyit vagy zár. Zárolt képernyőn Face ID-t kér."
+          }
+        }
+      }
+    },
+    "Lights, switches, locks, covers and scenes – one tap to switch." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lámpák, kapcsolók, zárak, redőnyök és jelenetek – egy koppintással."
+          }
+        }
+      }
+    },
+    "A sensor's value or a device's state. Tap to open it in Homatic." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy szenzor értéke vagy egy eszköz állapota. Koppintásra megnyílik a Homaticban."
+          }
+        }
+      }
+    },
+    "Living room" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nappali"
+          }
+        }
+      }
+    },
+    "Coffee maker" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kávéfőző"
+          }
+        }
+      }
+    },
+    "Garage" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garázs"
+          }
+        }
+      }
+    },
+    "Movie night" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mozi este"
+          }
+        }
+      }
+    },
+    "Stop Live Activity" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live Activity leállítása"
+          }
+        }
+      }
+    },
+    "Follow in Live Activity" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Követés Live Activityben"
+          }
+        }
+      }
+    },
+    "Shows the state on the lock screen. Updates while Homatic is open." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az állapot a zárolt képernyőn látszik. Amíg a Homatic nyitva van, frissül."
+          }
+        }
+      }
+    },
+    "Siri, Widgets & Shortcuts" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri, widgetek és Parancsok"
+          }
+        }
+      }
+    },
+    "Only what is turned on here can be used with Siri, Shortcuts, widgets and Control Center, e.g. “Turn on Living room light in Homatic”. Stored only on this device; nothing changes in HA." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sirivel, a Parancsok appban, widgeten és a Vezérlőközpontban csak az itt bekapcsoltak használhatók, pl. „Turn on Nappali lámpa in Homatic”. Csak ezen az eszközön tárolódik, a HA-ban nem változik semmi."
+          }
+        }
+      }
+    },
+    "%@ isn't turned on for Siri. You can turn it on in Homatic: Profile → Siri, Widgets & Shortcuts." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ nincs bekapcsolva Sirihez. A Homaticban kapcsolhatod be: Profil → Siri, widgetek és Parancsok."
+          }
+        }
+      }
+    },
+    "%@ isn't turned on. You can turn it on in Homatic: Profile → Siri, Widgets & Shortcuts." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ nincs bekapcsolva. A Homaticban kapcsolhatod be: Profil → Siri, widgetek és Parancsok."
+          }
+        }
+      }
+    },
+    "Not turned on" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs bekapcsolva"
+          }
+        }
+      }
+    },
+    "States" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Állapotok"
+          }
+        }
+      }
+    },
+    "Several sensors or devices at a glance. Tap one to open it in Homatic." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Több szenzor vagy eszköz egy pillantásra. Koppintásra megnyílik a Homaticban."
+          }
+        }
+      }
+    },
+    "Sensors or devices" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szenzorok vagy eszközök"
+          }
+        }
+      }
+    },
+    "Choose devices" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válassz eszközöket"
+          }
+        }
+      }
+    },
+    "Humidity" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Páratartalom"
+          }
+        }
+      }
+    },
+    "Outside" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kint"
+          }
+        }
+      }
+    },
+    "Power" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fogyasztás"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -6,6 +6,8 @@ struct MusicStory {
     enum Screen {
         case home(query: String = "")
         case settings
+        case sources
+        case grouping
         case nowPlaying(volumeExpanded: Bool)
     }
 
@@ -18,11 +20,15 @@ struct MusicStory {
 /// The screen of a music story, as the app shows it.
 struct MusicStoryScreen: View {
     let screen: MusicStory.Screen
+    @Environment(HAStore.self) private var store
 
     var body: some View {
         switch screen {
         case .home(let q): NavigationStack { MusicScreen(query: q) }
         case .settings: MusicSettingsSheet()
+        // In the app the settings page has loaded the sources by the time this opens.
+        case .sources: NavigationStack { MusicSourcesView() }.task { await store.music?.refreshPlayers() }
+        case .grouping: NavigationStack { MusicGroupingView() }
         case .nowPlaying(let volumeExpanded): NowPlayingSheet(expanded: true, volumeExpanded: volumeExpanded)
         }
     }
@@ -184,9 +190,15 @@ enum MusicMock {
               variants: [.init(name: "alap", states: states())],
               kind: .music(MusicStory(screen: .home(query: "Daft Punk")))),
         Story(group: "Zene", title: "Beállítások", config: [:],
+              variants: [.init(name: "külön", states: states()), .init(name: "csoport", states: states(groups: pair))],
+              kind: .music(MusicStory(screen: .settings, hidden: ["tidal--isti"], height: 844))),
+        Story(group: "Zene", title: "Beállítások – források", config: [:],
+              variants: [.init(name: "alap", states: states())],
+              kind: .music(MusicStory(screen: .sources, hidden: ["tidal--isti"]))),
+        Story(group: "Zene", title: "Beállítások – csoportosítás", config: [:],
               variants: [.init(name: "külön", states: states()), .init(name: "két hangszóró", states: states(groups: pair)),
                          .init(name: "négy hangszóró", states: states(groups: four))],
-              kind: .music(MusicStory(screen: .settings, height: 1250))),
+              kind: .music(MusicStory(screen: .grouping))),
         Story(group: "Zene", title: "Most szól", config: [:],
               variants: [.init(name: "egy hangszóró", states: states()), .init(name: "két hangszóró", states: states(groups: pair)),
                          .init(name: "négy hangszóró", states: states(groups: four))],

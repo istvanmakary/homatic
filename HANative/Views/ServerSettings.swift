@@ -13,6 +13,12 @@ struct ServerSettingsView: View {
 
     var body: some View {
         Form {
+            Section("Connection") {
+                LabeledContent("Status", value: store.connection.statusText)
+                if !store.entityIDs.isEmpty {
+                    LabeledContent("Entities", value: "\(store.entityIDs.count)")
+                }
+            }
             Section {
                 URLField(placeholder: "http://homeassistant.local:8123", text: $local)
             } header: { Text("Local address") } footer: {

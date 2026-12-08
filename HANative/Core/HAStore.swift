@@ -2,39 +2,6 @@ import Foundation
 import Observation
 import UIKit
 
-/// One entity's live state. Views observe these individually, so a state change only re-renders its own cards.
-@Observable
-final class EntityModel: Identifiable {
-    let id: String
-    var state: String = "unavailable"
-    var attributes: [String: JSON] = [:]
-    var lastChanged: Date = .distantPast
-    var lastUpdated: Date = .distantPast
-    var exists = false
-    /// From the entity registry (`dp`), like the web UI's rounding.
-    var displayPrecision: Int?
-
-    init(id: String) { self.id = id }
-
-    var domain: String { String(id.split(separator: ".").first ?? "") }
-    var name: String { attributes["friendly_name"]?.string ?? id }
-    var unit: String? { attributes["unit_of_measurement"]?.string }
-    var deviceClass: String? { attributes["device_class"]?.string }
-    var icon: String? { attributes["icon"]?.string }
-    var numericState: Double? { Double(state) }
-    var isUnavailable: Bool { state == "unavailable" || state == "unknown" }
-
-    /// A detached copy with a past state (e.g. from history): keeps what formatting needs (device class, unit,
-    /// precision) but no live attributes, so icons / colours / "active" reflect that state alone.
-    func snapshot(state: String) -> EntityModel {
-        let e = EntityModel(id: id)
-        e.state = state
-        for k in ["device_class", "unit_of_measurement", "state_class"] { if let v = attributes[k] { e.attributes[k] = v } }
-        e.displayPrecision = displayPrecision
-        return e
-    }
-}
-
 /// One long-term statistics row.
 struct StatPoint {
     let start: Date
@@ -132,11 +99,16 @@ final class HAStore {
     /// The last failed action (one snackbar at a time).
     var toast: ActionError?
     @ObservationIgnored private var inFlight: [String: Int] = [:]
+    /// Hidden or diagnostic / config entities (registry): left out of the Siri catalog.
+    @ObservationIgnored private var secondaryEntities: Set<String> = []
+    /// Widgets / Live Activities fed from this socket (nil: offline mock store).
+    @ObservationIgnored private var widgetSync: WidgetSync?
 
     init(credentials: Credentials) {
         connection = HAConnection(credentials: credentials)
         music = MusicModel(store: self)
         connection.onConnected = { [weak self] in await self?.didConnect() }
+        widgetSync = WidgetSync()
     }
 
     #if DEBUG
@@ -144,6 +116,7 @@ final class HAStore {
     convenience init(mock: MockBackend) {
         self.init(credentials: Credentials(localURL: URL(string: "http://mock.local"), auth: .longLived("mock")))
         connection.mock = mock
+        widgetSync = nil
     }
     #endif
 
@@ -186,11 +159,27 @@ final class HAStore {
         await loadDisplayPrecision()
         await loadDashboards()
         epoch += 1
+        saveCatalog()
+        widgetSync?.connected(self)
+    }
+
+    /// Siri / Shortcuts list entities without the app running: keep their copy current.
+    private func saveCatalog() {
+        #if DEBUG
+        if connection.mock != nil { return } // offline run: keep the real server's catalog
+        #endif
+        let items = entityIDs.filter { !secondaryEntities.contains($0) }.compactMap { EntityCatalog.Item(entity($0)) }
+        guard !items.isEmpty else { return }
+        EntityCatalog.save(items)
     }
 
     /// Compressed state format: a = full adds, c = diffs (+ / -), r = removals.
     private func applyEntityEvent(_ ev: JSON) {
         var added = false
+        defer {
+            let changed = Array((ev["a"]?.object ?? [:]).keys) + Array((ev["c"]?.object ?? [:]).keys)
+            if !changed.isEmpty { widgetSync?.changed(changed, self) }
+        }
         if let adds = ev["a"]?.object {
             for (id, s) in adds {
                 let e = entity(id)
@@ -237,9 +226,12 @@ final class HAStore {
         var players: [String] = []
         var playerByDevice: [String: String] = [:]
         var buttonByDevice: [String: String] = [:]
+        var secondary: Set<String> = []
+        defer { secondaryEntities = secondary }
         for e in r["entities"]?.array ?? [] {
             guard let id = e["ei"]?.string else { continue }
             if let dp = e["dp"]?.int { entity(id).displayPrecision = dp }
+            if e["hb"] != nil || e["ec"] != nil { secondary.insert(id) }
             guard e["pl"]?.string == "music_assistant" else { continue }
             if id.hasPrefix("media_player.") {
                 players.append(id)
@@ -413,16 +405,7 @@ final class HAStore {
     }
 
     func toggle(_ e: EntityModel, source: String? = nil) {
-        func call(_ domain: String, _ service: String) { perform(domain, service, entityID: e.id, source: source) }
-        switch e.domain {
-        case "lock": call("lock", e.state == "locked" ? "unlock" : "lock")
-        case "cover": call("cover", "toggle")
-        case "button", "input_button": call(e.domain, "press")
-        case "scene": call("scene", "turn_on")
-        case "script": call("script", "turn_on")
-        case "automation", "light", "switch", "fan", "input_boolean", "siren", "humidifier", "media_player":
-            call(e.domain, "toggle")
-        default: call("homeassistant", "toggle")
-        }
+        let s = EntityService.toggle(domain: e.domain, state: e.state)
+        perform(s.domain, s.service, entityID: e.id, source: source)
     }
 }

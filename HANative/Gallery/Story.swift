@@ -16,6 +16,14 @@ struct Story: Identifiable {
         case view(fixture: String)
         /// A music screen on `MusicMock`'s speakers / Music Assistant (`config` unused).
         case music(MusicStory)
+        /// Profile → Siri, Widgets & Shortcuts on `SiriMock`'s entities (`config` unused).
+        case siri(SiriStory)
+        /// The Profile tab or one of its pages on the mock store (`config` unused).
+        case profile(ProfileStory)
+        /// The loading screen (`LoadingView`, gradient stopped), `height` tall (`config` unused).
+        case loading(height: CGFloat)
+        /// A widget / Live Activity view (`Shared/WidgetViews/`) in its system size, on the variant's states (`config` unused).
+        case widget(WidgetStory)
     }
 
     let group: String
@@ -50,13 +58,15 @@ struct Story: Identifiable {
     @MainActor func mock(_ v: Variant) -> MockBackend {
         let m: MockBackend
         switch kind {
-        case .card:
+        case .card, .widget:
             m = MockBackend(states: v.states, registry: registry, templates: templates, areas: areas)
         case .view(let fixture):
             m = (try? MockBackend.loadFixture(fixture)).map { MockBackend(fixture: $0) } ?? MockBackend()
         case .music:
             m = MockBackend(states: v.states, registry: MusicMock.registry)
             m.musicAssistant = MusicMock.api
+        case .siri, .profile, .loading:
+            m = MockBackend()
         }
         m.serviceBehavior = serviceBehavior
         return m
