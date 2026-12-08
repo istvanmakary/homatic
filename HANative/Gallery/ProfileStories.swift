@@ -4,7 +4,7 @@ import SwiftUI
 /// The Profile tab or one of its pages as a catalog case. Appearance / language read the app's own settings.
 struct ProfileStory {
     enum Screen {
-        case main, appearance, language, server
+        case main, appearance, language, server, notifications
     }
 
     let screen: Screen
@@ -19,6 +19,8 @@ struct ProfileStory {
               kind: .profile(ProfileStory(screen: .language, height: 400))),
         Story(group: "Profil", title: "Szerver", config: [:], variants: [Story.Variant(name: "alap", states: [:])],
               kind: .profile(ProfileStory(screen: .server))),
+        Story(group: "Profil", title: "Értesítések", config: [:], variants: [Story.Variant(name: "alap", states: [:])],
+              kind: .profile(ProfileStory(screen: .notifications, height: 400))),
         Story(group: "Betöltés", title: "Betöltés", config: [:], variants: [Story.Variant(name: "alap", states: [:])],
               kind: .loading(height: 500)),
     ]
@@ -42,6 +44,7 @@ struct ProfileStoryScreen: View {
             case .appearance: AppearanceSettingsView()
             case .language: LanguageSettingsView()
             case .server: ServerSettingsView()
+            case .notifications: NotificationSettingsView()
             }
         }
     }

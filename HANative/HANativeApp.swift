@@ -309,6 +309,13 @@ struct ProfileView: View {
                         if let url = store.connection.baseURL { Text(url.host() ?? url.absoluteString) }
                     }
                 }
+                NavigationLink { NotificationSettingsView() } label: {
+                    LabeledContent {
+                        Text(PushManager.shared.registration == nil ? "Off" : "On")
+                    } label: {
+                        Label("Notifications", systemImage: "bell")
+                    }
+                }
                 NavigationLink { AppearanceSettingsView() } label: {
                     LabeledContent {
                         Text((Appearance(rawValue: appearance) ?? .dark).title)
