@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A1000000000000000000001C /* HomaticWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* HomaticWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1000000000000000000004A /* HomaticNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000049 /* HomaticNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -17,6 +18,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000013;
 			remoteInfo = HomaticWidgets;
+		};
+		A10000000000000000000031 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000006;
+			remoteInfo = HANative;
+		};
+		A1000000000000000000004C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000042;
+			remoteInfo = HomaticNotifications;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -28,6 +43,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				A1000000000000000000001C /* HomaticWidgets.appex in Embed Foundation Extensions */,
+				A1000000000000000000004A /* HomaticNotifications.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -37,6 +53,8 @@
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* HANative.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HANative.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000001A /* HomaticWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HomaticWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000030 /* HANativeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HANativeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000049 /* HomaticNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HomaticNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -46,6 +64,13 @@
 				Info.plist,
 			);
 			target = A10000000000000000000013 /* HomaticWidgets */;
+		};
+		A10000000000000000000041 /* Exceptions for "HomaticNotifications" folder in "HomaticNotifications" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A10000000000000000000042 /* HomaticNotifications */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -68,6 +93,19 @@
 			path = HomaticWidgets;
 			sourceTree = "<group>";
 		};
+		A10000000000000000000032 /* HANativeTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = HANativeTests;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000040 /* HomaticNotifications */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A10000000000000000000041 /* Exceptions for "HomaticNotifications" folder in "HomaticNotifications" target */,
+			);
+			path = HomaticNotifications;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,6 +123,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000033 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000047 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -94,6 +146,8 @@
 				A10000000000000000000002 /* HANative */,
 				A10000000000000000000010 /* Shared */,
 				A10000000000000000000011 /* HomaticWidgets */,
+				A10000000000000000000032 /* HANativeTests */,
+				A10000000000000000000040 /* HomaticNotifications */,
 				A10000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -103,6 +157,8 @@
 			children = (
 				A10000000000000000000001 /* HANative.app */,
 				A1000000000000000000001A /* HomaticWidgets.appex */,
+				A10000000000000000000030 /* HANativeTests.xctest */,
+				A10000000000000000000049 /* HomaticNotifications.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -123,6 +179,7 @@
 			);
 			dependencies = (
 				A1000000000000000000001D /* PBXTargetDependency */,
+				A1000000000000000000004B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000002 /* HANative */,
@@ -154,6 +211,48 @@
 			productReference = A1000000000000000000001A /* HomaticWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A10000000000000000000034 /* HANativeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000035 /* Build configuration list for PBXNativeTarget "HANativeTests" */;
+			buildPhases = (
+				A10000000000000000000036 /* Sources */,
+				A10000000000000000000033 /* Frameworks */,
+				A10000000000000000000037 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000038 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000032 /* HANativeTests */,
+			);
+			name = HANativeTests;
+			productName = HANativeTests;
+			productReference = A10000000000000000000030 /* HANativeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A10000000000000000000042 /* HomaticNotifications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000043 /* Build configuration list for PBXNativeTarget "HomaticNotifications" */;
+			buildPhases = (
+				A10000000000000000000046 /* Sources */,
+				A10000000000000000000047 /* Frameworks */,
+				A10000000000000000000048 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000010 /* Shared */,
+				A10000000000000000000040 /* HomaticNotifications */,
+			);
+			name = HomaticNotifications;
+			productName = HomaticNotifications;
+			productReference = A10000000000000000000049 /* HomaticNotifications.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -163,6 +262,11 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					A10000000000000000000034 = {
+						TestTargetID = A10000000000000000000006;
+					};
+				};
 			};
 			buildConfigurationList = A1000000000000000000000B /* Build configuration list for PBXProject "HANative" */;
 			developmentRegion = en;
@@ -181,6 +285,8 @@
 			targets = (
 				A10000000000000000000006 /* HANative */,
 				A10000000000000000000013 /* HomaticWidgets */,
+				A10000000000000000000042 /* HomaticNotifications */,
+				A10000000000000000000034 /* HANativeTests */,
 			);
 		};
 /* End PBXProject section */
@@ -194,6 +300,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A10000000000000000000019 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000037 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000048 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -217,6 +337,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000036 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000046 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -224,6 +358,16 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000013 /* HomaticWidgets */;
 			targetProxy = A1000000000000000000001E /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000038 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000006 /* HANative */;
+			targetProxy = A10000000000000000000031 /* PBXContainerItemProxy */;
+		};
+		A1000000000000000000004B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000042 /* HomaticNotifications */;
+			targetProxy = A1000000000000000000004C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -270,7 +414,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = HANative.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 2MABC8U5QU;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
@@ -301,7 +445,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = HANative.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 2MABC8U5QU;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
@@ -332,7 +476,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = HomaticWidgets/HomaticWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 2MABC8U5QU;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HomaticWidgets/Info.plist;
@@ -359,7 +503,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = HomaticWidgets/HomaticWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 2MABC8U5QU;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HomaticWidgets/Info.plist;
@@ -374,6 +518,94 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "WIDGET_EXTENSION $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A10000000000000000000039 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 2MABC8U5QU;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.istvanmakary.homatic.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HANative.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HANative";
+			};
+			name = Debug;
+		};
+		A1000000000000000000003A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 2MABC8U5QU;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.istvanmakary.homatic.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HANative.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HANative";
+			};
+			name = Release;
+		};
+		A10000000000000000000044 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = HomaticNotifications/HomaticNotifications.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 2MABC8U5QU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HomaticNotifications/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Homatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.istvanmakary.homatic.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000045 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = HomaticNotifications/HomaticNotifications.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 2MABC8U5QU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HomaticNotifications/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Homatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.istvanmakary.homatic.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -406,6 +638,24 @@
 			buildConfigurations = (
 				A10000000000000000000015 /* Debug */,
 				A10000000000000000000016 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000035 /* Build configuration list for PBXNativeTarget "HANativeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000039 /* Debug */,
+				A1000000000000000000003A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000043 /* Build configuration list for PBXNativeTarget "HomaticNotifications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000044 /* Debug */,
+				A10000000000000000000045 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

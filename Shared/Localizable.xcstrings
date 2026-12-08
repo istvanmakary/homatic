@@ -5263,6 +5263,106 @@
           }
         }
       }
+    },
+    "Adds this phone to Home Assistant as a device, so automations can send notifications to Homatic." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszközként hozzáadja ezt a telefont a Home Assistanthez, így az automatizmusok értesítést küldhetnek a Homaticba."
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Értesítések"
+          }
+        }
+      }
+    },
+    "Notifications are turned off for Homatic in iOS Settings." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az iOS Beállításokban ki vannak kapcsolva a Homatic értesítései."
+          }
+        }
+      }
+    },
+    "Open iOS Settings" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Beállítások megnyitása"
+          }
+        }
+      }
+    },
+    "Send test notification" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teszt értesítés küldése"
+          }
+        }
+      }
+    },
+    "Service" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szolgáltatás"
+          }
+        }
+      }
+    },
+    "Test notification" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teszt értesítés"
+          }
+        }
+      }
+    },
+    "To stop for good, also delete the Homatic device in Home Assistant (Settings → Devices)." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A végleges leállításhoz töröld a Homatic eszközt a Home Assistantben is (Beállítások → Eszközök)."
+          }
+        }
+      }
+    },
+    "Turn off" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kikapcsolás"
+          }
+        }
+      }
+    },
+    "Turn on notifications" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Értesítések bekapcsolása"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

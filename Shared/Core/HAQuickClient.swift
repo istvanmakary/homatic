@@ -56,6 +56,17 @@ enum HAQuickClient {
         return (try await request("api/states").array ?? []).compactMap(entity(from:))
     }
 
+    /// A JSON POST (mobile_app registration, webhooks), over the same route and auth as everything else here.
+    @discardableResult
+    static func post(_ path: String, _ body: JSON) async throws -> JSON {
+        try await request(path, method: "POST", body: try body.data())
+    }
+
+    /// Raw bytes (notification images: `camera_proxy`, `/api/image/...`).
+    static func data(_ path: String) async throws -> Data {
+        try await raw(path, method: "GET", body: nil)
+    }
+
     /// Set by the app: its store while foreground and connected (`AppIntentsBridge`).
     static var liveSource: (@MainActor () -> HALiveSource?)?
 
@@ -100,6 +111,10 @@ enum HAQuickClient {
     // MARK: - REST
 
     private static func request(_ path: String, method: String = "GET", body: Data? = nil) async throws -> JSON {
+        (try? JSON.from(data: try await raw(path, method: method, body: body))) ?? .null
+    }
+
+    private static func raw(_ path: String, method: String, body: Data?) async throws -> Data {
         guard let c = Credentials.load() else { throw Failure.signedOut }
         if auth?.auth != c.auth { auth = HAAuth(c.auth) }
         guard let auth, let (base, route) = await route(c) else { throw HAError.notHome }
@@ -135,7 +150,7 @@ enum HAQuickClient {
     }
 
     private static func send(_ path: String, method: String, body: Data?, base: URL, route: HARoute,
-                             auth: HAAuth) async throws -> JSON {
+                             auth: HAAuth) async throws -> Data {
         // Only to the route just picked: https remote, or a local address that answered as HA.
         let token = try await auth.accessToken(base: base)
         var req = URLRequest(url: base.appendingPathComponent(path))
@@ -152,9 +167,10 @@ enum HAQuickClient {
         do { (data, resp) = try await session.data(for: req) }
         catch let e as URLError where e.code == .timedOut { throw HAError.timeout }
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        let json = (try? JSON.from(data: data)) ?? .null
-        guard (200..<300).contains(status) else { throw Failure.http(status, json["message"]?.string) }
-        return json
+        guard (200..<300).contains(status) else {
+            throw Failure.http(status, (try? JSON.from(data: data))?["message"]?.string)
+        }
+        return data
     }
 
     /// The network right now (Wi-Fi / cellular) – a monitor reports it at once, then is dropped.

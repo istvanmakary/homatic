@@ -1,0 +1,187 @@
+import SwiftUI
+import UIKit
+import UserNotifications
+import os
+
+/// Push notifications: permission, the APNs token, and the app's `mobile_app` registration in Home Assistant
+/// (`notify.mobile_app_homatic`). HA posts to the relay (`PushRegistration.pushURL`), which forwards to APNs.
+/// Registering is the user's choice (Settings → Server) – it adds a device to Home Assistant.
+@MainActor @Observable
+final class PushManager {
+    static let shared = PushManager()
+
+    private(set) var permission: UNAuthorizationStatus = .notDetermined
+    private(set) var registration = PushRegistration.load()
+    private(set) var busy = false
+    var error: String?
+    /// A tapped notification's link; `RootView` opens it and clears it.
+    var pendingLink: URL?
+
+    private var tokenWaiter: CheckedContinuation<Data, Error>?
+    private let log = Logger(subsystem: "com.istvanmakary.homatic", category: "push")
+
+    func refreshPermission() async {
+        permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    /// Permission → APNs token → registration in HA.
+    func enable() async {
+        error = nil
+        busy = true; defer { busy = false }
+        do {
+            let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+            await refreshPermission()
+            guard granted else {
+                error = String(localized: "Notifications are turned off for Homatic in iOS Settings.")
+                return
+            }
+            let token = PushRegistration.token(try await deviceToken())
+            let r = try await register(token)
+            r.save()
+            registration = r
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    /// Forgets the registration here; the device stays in HA until it is deleted there.
+    func disable() {
+        PushRegistration.clear()
+        registration = nil
+        UIApplication.shared.unregisterForRemoteNotifications()
+    }
+
+    func sendTest() async {
+        guard let registration else { return }
+        error = nil
+        busy = true; defer { busy = false }
+        do {
+            try await HAQuickClient.post("api/services/notify/\(registration.service)",
+                                         .object(["title": .string("Homatic"),
+                                                  "message": .string(String(localized: "Test notification"))]))
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    // MARK: - APNs token (AppDelegate)
+
+    private func deviceToken() async throws -> Data {
+        try await withCheckedThrowingContinuation { c in
+            tokenWaiter?.resume(throwing: CancellationError())
+            tokenWaiter = c
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
+
+    func didRegister(_ token: Data) {
+        if let w = tokenWaiter {
+            tokenWaiter = nil
+            w.resume(returning: token)
+            return
+        }
+        // Launches with an existing registration: tell HA if APNs handed out a new token (reinstall, restore).
+        let t = PushRegistration.token(token)
+        guard var r = registration, r.pushToken != t else { return }
+        Task {
+            do {
+                try await updateRegistration(r.webhookID, token: t)
+                r.pushToken = t
+                r.save()
+                registration = r
+            } catch HAQuickClient.Failure.http(410, _) {
+                disable() // deleted in HA
+            } catch {
+                log.error("push token update failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    func didFail(_ error: Error) {
+        tokenWaiter?.resume(throwing: error)
+        tokenWaiter = nil
+    }
+
+    // MARK: - Home Assistant
+
+    private func register(_ token: String) async throws -> PushRegistration {
+        var body = deviceInfo(token)
+        body["device_id"] = .string(UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString)
+        body["app_id"] = .string(Bundle.main.bundleIdentifier ?? "com.istvanmakary.homatic")
+        body["app_name"] = .string("Homatic")
+        body["device_name"] = .string(PushRegistration.deviceName)
+        body["os_name"] = .string("iOS")
+        body["supports_encryption"] = .bool(false)
+        let reply = try await HAQuickClient.post("api/mobile_app/registrations", .object(body))
+        guard let id = reply["webhook_id"]?.string else { throw HAError.server("mobile_app: no webhook_id") }
+        return PushRegistration(webhookID: id, pushToken: token,
+                                service: "mobile_app_" + PushRegistration.deviceName.lowercased())
+    }
+
+    private func updateRegistration(_ webhookID: String, token: String) async throws {
+        try await HAQuickClient.post("api/webhook/\(webhookID)",
+                                     .object(["type": .string("update_registration"), "data": .object(deviceInfo(token))]))
+    }
+
+    private func deviceInfo(_ token: String) -> [String: JSON] {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        return ["app_version": .string(version),
+                "manufacturer": .string("Apple"),
+                "model": .string(UIDevice.current.model),
+                "os_version": .string(UIDevice.current.systemVersion),
+                "app_data": .object(["push_url": .string(PushRegistration.pushURL), "push_token": .string(token)])]
+    }
+
+    /// A notification button: the same event the Companion app fires, so existing automations react to it.
+    func handleAction(_ action: String, reply: String?, content: PushContent) async {
+        guard let registration else { return }
+        do {
+            try await HAQuickClient.post("api/webhook/\(registration.webhookID)", content.actionEvent(action, reply: reply))
+        } catch {
+            log.error("notification action failed: \(error.localizedDescription, privacy: .public)")
+        }
+        if let uri = content.uri(for: action) { pendingLink = uri }
+    }
+}
+
+/// Receives the APNs token and notification taps / button presses.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        // A fresh token each launch (it can change); only once the user turned notifications on.
+        if PushRegistration.load() != nil { application.registerForRemoteNotifications() }
+        return true
+    }
+
+    func application(_: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        MainActor.assumeIsolated { PushManager.shared.didRegister(token) }
+    }
+
+    func application(_: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        MainActor.assumeIsolated { PushManager.shared.didFail(error) }
+    }
+
+    func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification)
+        async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    @MainActor
+    func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let content = PushContent(response.notification.request.content.userInfo) else { return }
+        switch response.actionIdentifier {
+        case UNNotificationDefaultActionIdentifier:
+            PushManager.shared.pendingLink = content.link
+        case UNNotificationDismissActionIdentifier:
+            break
+        default:
+            // The system keeps a background launch alive only briefly: finish the webhook call under a task.
+            let task = UIApplication.shared.beginBackgroundTask()
+            await PushManager.shared.handleAction(response.actionIdentifier,
+                                                  reply: (response as? UNTextInputNotificationResponse)?.userText,
+                                                  content: content)
+            UIApplication.shared.endBackgroundTask(task)
+        }
+    }
+}

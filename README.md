@@ -1,154 +1,174 @@
-# Otthon – natív iOS kliens (prototípus)
+# Otthon – native iOS client (prototype)
 
-SwiftUI app, ami a HA Lovelace dashboard-configot WebSocketen lekéri, és natívan rajzolja ki (élő állapotok, `subscribe_entities`).
-Külső függőség nincs. iOS 18+, Xcode 27.
+A SwiftUI app that fetches the HA Lovelace dashboard config over WebSocket and renders it natively (live states, `subscribe_entities`).
+No external dependencies. iOS 18+, Xcode 27.
 
-## Futtatás
-- **Saját telefon:** nyisd meg a `HANative.xcodeproj`-ot, Signing & Capabilities → Team: a saját Apple ID-d (ingyenes is jó,
-  akkor 7 naponta újra kell telepíteni), majd válaszd ki az iPhone-t és Run.
-- Első indításkor helyi cím, opcionálisan Nabu Casa cím, majd **Bejelentkezés** a HA saját login oldalán (jelszó + MFA, OAuth;
-  a távoli címen, ha van, különben a helyin). A refresh token a Keychainben marad, a 30 perces access token csak memóriában
-  (`Core/HAAuth.swift`; előtérben lejárat előtt 5 perccel frissül, visszavont tokennél újra-login képernyő). A `client_id`
-  `https://auth.homatic.app/` – Cloudflare Worker, forrás: `../auth-page/` (`npx wrangler deploy`).
-  A „Token megadása” alatt továbbra is megadható **hosszú élettartamú token** (HA → Profil → Biztonság); régi telepítéseknél ez marad.
-  Debug: `HA_AUTH_EXPIRED=1` – az access token mindig lejártnak számít (minden csatlakozás refresh-el), a log mutatja az időket.
-- **Szimulátor (debug):** `HA_URL`, `HA_TOKEN`, `HA_DASHBOARD` környezeti változókkal is indítható
-  (`SIMCTL_CHILD_*` a `simctl launch`-hoz) – ezeket nem menti el.
+## Running
+- **Your own phone:** open `HANative.xcodeproj`, Signing & Capabilities → Team: your own Apple ID (a free one works too,
+  but then it has to be reinstalled every 7 days), then pick the iPhone and Run.
+- On first launch: local address, optionally a Nabu Casa address, then **Sign in** on HA's own login page (password + MFA, OAuth;
+  on the remote address if there is one, otherwise on the local one). The refresh token stays in the Keychain, the 30-minute access
+  token only in memory (`Core/HAAuth.swift`; in the foreground it is refreshed 5 minutes before expiry, a revoked token brings up the
+  re-login screen). The `client_id` is `https://auth.homatic.app/` – a Cloudflare Worker, source: `../auth-page/` (`npx wrangler deploy`).
+  Under "Enter token" a **long-lived token** (HA → Profile → Security) can still be entered; older installs keep using it.
+  Debug: `HA_AUTH_EXPIRED=1` – the access token always counts as expired (every connect refreshes), the log shows the timings.
+- **Simulator (debug):** can also be launched with the `HA_URL`, `HA_TOKEN`, `HA_DASHBOARD` environment variables
+  (`SIMCTL_CHILD_*` for `simctl launch`) – these are not saved.
 
-## Felépítés
-- **Helyi / távoli:** Profil → Szerver → Címek. Wi-Fin/Etherneten előbb token nélkül megnézi, hogy a helyi cím
-  HA-ként válaszol-e (`GET /api/` → 401, max 2,5 mp); ha igen, oda csatlakozik, különben Nabu Casára. Mobilneten egyből távoli.
-  Hálózatváltáskor (NWPathMonitor) és előtérbe jövéskor újradönt. Ha a helyi cím elutasítja a tokent (idegen HA), távolira vált.
-  SSID-alapú döntés nincs: az „Access WiFi Information” képességet az ingyenes (personal) Apple team nem támogatja.
-- **Csúszkák:** tap a csúszkán → +/- gombok; húzás a csúszkán; hosszan nyomva bárhol a kártyán és jobbra-balra húzva állítja
-  (mozdulat nélkül elengedve: hold_action). Lámpánál tap a csúszkán kívül = toggle.
-- **Siri / Shortcuts** (`Intents/`, App Intents – extension és Siri entitlement nem kell): kapcsolás, be/ki, nyitás/feloldás,
-  jelenet/szkript, állapot-lekérdezés. A frázisok angolok (`AppShortcuts.xcstrings`; a Siri nem beszél magyarul), pl.
-  „Turn on *nappali lámpa* in Homatic”. Az entitáslista minden csatlakozás után az app containerbe mentődik
-  (`siri-catalog.json`, rejtett és diagnosztikai entitások nélkül), így Siri UI és szerver nélkül is látja. Hogy Siri mit
-  használhat, azt a **Profil → Siri, widgetek és Parancsok** dönti el (alapból semmit): kategóriánként „Mind” (a később jövő entitások is),
-  és egyenként be/ki (`Intents/SiriExposure.swift`, UserDefaults `siri_exposure`; a HA-ban nem változik semmi). Kikapcsolt entitást
-  mentett parancs sem futtat; a névegyezés kis/nagybetű-
-  és ékezetfüggetlen. Futáskor ha az app előtérben és csatlakozva van, annak socketjét használja, különben egy REST kérés
-  (`Core/HAQuickClient.swift`) ugyanazzal a helyi/távoli útvonalválasztással. Zár feloldása / redőny-kapu nyitása csak feloldott
-  telefonon, vagy az „Open …” akcióval Face ID után.
-- `Core/` – `HAConnection` (WebSocket, auth, parancsok, feliratkozások, újracsatlakozás), `HAStore` (entitások – mindegyik külön
-  `@Observable`, így csak az érintett kártya rajzolódik újra), formázás, MDI → SF Symbol ikonok.
-- `Lovelace/` – akciók (tap/hold/icon_tap, megerősítés, navigate `#hash` → Bubble pop-up), láthatóság (screen / state /
-  numeric_state / and / or), élő Jinja sablonok (`render_template`).
-- `Cards/` – natív kártyák. Kész: tile, heading, markdown (bekezdés, címsor, lista, idézet, táblázat, `<small>`/`<b>`/`<br>`), entities, button, glance, gauge, history-graph, statistics-graph,
-  conditional, stackek, grid, picture-entity (kamera), weather-forecast, Bubble Card pop-up (sheet), auto-entities (template filter),
-  mushroom (tile-ként, template, title, chips), mini-media-player, apexcharts (history-graph-ként),
-  light / thermostat / humidifier (gyűrűs tárcsa), alarm-panel (kódbillentyűzet, ha `code_format: number`), sensor (grafikonnal),
-  entity-filter, todo-list (`todo/item/list`), calendar (`calendar.get_events`), logbook, clock, iframe (nem perzisztens WKWebView,
-  csak http/https), map (MapKit), picture, picture-elements, plant-status, statistic, area (terület-, entitás- és eszközregiszter),
-  az összes energy-* kártya (`energy/get_prefs` + óránkénti / napi `change`; a date-selection a dashboard közös időszakát állítja,
-  `DashboardContext.energy`), custom:button-card (JS-sablonok nélkül), custom:mini-graph-card, custom:layout-card.
-  Ismeretlen kártya → helyettesítő.
-- Navigáció: alsó sáv max. 5 elemmel – a dashboard-sorrend első 4 (HA oldalsávban látható) eleme
-  + **Profil** (a többi dashboard, kapcsolat, kijelentkezés). Az utoljára nézett dashboard nyílik meg.
-  A sorrend alapból a HA oldalsávé (frontend user data `sidebar`); **Profil → Dashboardok sorrendje** alatt átrendezhető –
-  ez csak az appban tárolódik (UserDefaults `dashboard_order`), a HA-ban nem változik semmi. Új dashboardok a lista végére kerülnek.
-- **Zene** (ha fut a Music Assistant integráció és vannak MA lejátszók): natív dashboard, a MA panel helyén a sorrendben
-  (`navigate` a MA panelre is ezt nyitja). `Core/MusicAssistant.swift`, `Core/MAClient.swift` + `Views/Music/`.
-  - **MA API a HA ingressen át** (`MAClient`): `supervisor/ingress/info` → add-on ingress URL, `supervisor/ingress/session` → friss
-    session, majd `<ingress>/ws` a session cookie-val – ugyanaz a HA token, új titok nincs; nem admin felhasználóval is megy, ha a
-    MA panel nem csak adminoknak szól (a `supervisor/api` admint kérne). Innen jön a minőség
-    (`provider_mappings[].audio_format` → „FLAC 24/96”, „OGG 320”), az ajánlások (Tidal mixek stb., `music/browse
-    <provider>://recommendations`) és a lejátszók MA-beli elrejtése (`hide_player_in_ui`, entitás ↔ `player_id` a registry `unique_id`-ből).
-    Ha nem elérhető, a HA szolgáltatások mennek (minőség és ajánlások nélkül). Spotify mixek nincsenek: a Spotify API ezeket nem adja ki
-    (a generált listák – Discover Weekly / Heti kaland, Daily Mix – a Web API-n 2024 nov. óta nem érhetők el; Spotify Connecttel indítva a Zene fül mutatja és vezérli).
-  - Könyvtár-főoldal: legutóbb játszott albumok / listák, kedvenc listák / albumok / rádiók / előadók, a streaming ajánlások, a MA saját
-    polcai (`music/recommendations/items`, provider `recommendations`: legutóbbi / legtöbbet játszott / elfelejtett / véletlen…, a főoldalon már meglévők nélkül),
-    kategóriák lapozó listával (rendezés, csak kedvencek, szűrés) – `music_assistant.get_library`.
-  - **Zene beállítások** (fogaskerék jobb fent, `Views/Music/MusicSettings.swift`):
-    - Hangerő: minden hangszóró (MA csoport-lejátszók nélkül) egy csúszkával.
-    - Források: a MA `providers` zene-példányai a MA-beli nevükkel („Lilla Spotify”), kapcsolóval. Telefononként tárolva
-      (UserDefaults `music_hidden_sources`, a kikapcsoltak). A főoldal és a könyvtár csak a bekapcsoltakat mutatja (a MA szűr:
-      `library_items` `provider` lista, `recommendations/items` `providers`; a streaming ajánlások szolgáltatónként); a keresés mindig mindenben keres. Ha egy könyvtár-elem
-      kikapcsolt és bekapcsolt forrásban is megvan, a bekapcsoltból szól (`<példány>://<típus>/<id>`). A forráscímkék a példány nevét írják.
-    - Csoportosítás drag & droppal: hangszórót egy másik kártyájára húzva `media_player.join`, a „leválasztás” sávra húzva `unjoin`.
-      Nincs márkához kötve: csak a HA grouping feature-t jelző hangszórók vesznek részt, és egy kártya csak olyat fogad, amit a MA
-      `can_group_with` listája szerint a vezetője mellé lehet tenni (megnyitáskor és (un)join után a `players/all` újra lekérve).
-  - Csoportok: a vezető a `group_members` első eleme; a tagok nem külön sorok a választóban, a név „Nappali + Konyha”, 3+ tagnál
-    „Nappali + 2”. A Most szól lapon csoportnál egy közös hangerő (arányosan állít mindet), lenyitva hangszórónként külön.
-  - Keresés (`music_assistant.search`, 350 ms debounce): típus-chipek, „Csak könyvtár”, típusonként szakaszolt eredmények, legutóbbi keresések.
-  - Lefúrás `media_player/browse_media`-val (MA uri): előadó → albumok + számok, album / lista → számlista
-    (tap a számra = a lista lejátszása attól a számtól, `start_item`).
-  - Elem-menü: Lejátszás most / Következőként / Sor végére / Keverés / Rádió mód (`music_assistant.play_media`) a kiválasztott lejátszón.
-  - Fent a kiválasztott hangszóró (tap → választó). Mini-lejátszó alul; **Most szól** lap (a ténylegesen streamelt minőséggel): folyamatjelző + tekerés, shuffle / repeat, hangerő / némítás, kedvenc
-    (`*_favourite_current_song` gomb), „Lejátszás itt” lejátszóválasztó, Következik (`music_assistant.get_queue`).
-  - Debug: `HA_MUSIC_QUERY`, `HA_MUSIC_ITEM` (`type|uri|név`), `HA_MUSIC_NOWPLAYING` indítási változók (csak DEBUG build).
-- `Views/` – dashboard (sections 12 oszlopos rács, max_columns, masonry), badge-ek, header, more-info sheet
-  (fény fényerő, klíma cél/mód/preset, select, number, zár, redőny, média; szenzoroknál 24 órás diagram,
-  termosztátnál mért + cél hőmérséklet és fűtési szakaszok 24 órára (`history` attribútumokkal), a numerikus szenzorok kivételével 48 órás napló – `logbook/get_events`, ki/mi csinálta: személy a `person.*` `user_id`-ja
-  alapján, automatizálás / script / ütemező neve, különben „Kézi / eszköz”).
-  - Debug: `HA_MORE_INFO=<entity_id>` indításkor teljes magasságban megnyitja az entitás sheetjét (csak DEBUG build).
-- **Statisztika** (`Views/StatisticsScreen.swift`): a részletekből („Statisztika ›”) és a history-graph / statistics-graph /
-  apexcharts kártyára koppintva (ha a kártyának nincs saját `tap_action`-je). 24 óra / 7 nap / 30 nap / 1 év, periódus léptetés,
-  több entitásnál ki-be kapcsolható chipek, húzással érték-buborék (a grafikonon belül marad; idősávnál az állapot +
-  időtartam a sáv alatt, napi oszlopoknál a nap értéke). Csíptetéssel nagyítás (max ~1 óra / 6 óra / 1 nap / 1 hét látszik),
-  utána oldalra görgethető – a képernyő idő-grafikonjai együtt mozognak; „Nagyítás N× – teljes nézet” gomb állítja vissza.
-  - Mérés: 24 órán nyers history, felette hosszú távú statisztika (óra / nap / hét) átlag vonallal és min–max sávval.
-  - Számláló (`state_class: total(_increasing)`): `change` oszlopok óránként / naponta / havonta.
-  - Termosztát: mért + cél + fűtés (csak 24 óra / 7 nap – részletes history kell), 7 napnál napi fűtési órák.
-  - Ki/be entitás: idősáv, 7 / 30 napnál napi bekapcsolt idő; összesítő csempék (min / max / átlag / összesen / bekapcsolások).
-  - Debug: `HA_STATS=<id1,id2>|<day|week|month|year>` indításkor ezt nyitja meg (csak DEBUG build).
+## Architecture
+- **Local / remote:** Profile → Server → Addresses. On Wi-Fi/Ethernet it first checks, without the token, whether the local address
+  answers like HA (`GET /api/` → 401, max 2.5 s); if so it connects there, otherwise to Nabu Casa. On cellular it goes remote right away.
+  It decides again on network changes (NWPathMonitor) and when coming to the foreground. If the local address rejects the token
+  (someone else's HA), it switches to remote.
+  There is no SSID-based decision: the free (personal) Apple team doesn't support the "Access WiFi Information" capability.
+- **Sliders:** tap on the slider → +/- buttons; drag on the slider; long-press anywhere on the card and drag left/right to adjust
+  (released without moving: hold_action). For lights, a tap outside the slider = toggle.
+- **Siri / Shortcuts** (`Intents/`, App Intents – no extension or Siri entitlement needed): switch, on/off, open/unlock,
+  scene/script, state query. The phrases are English (`AppShortcuts.xcstrings`; Siri doesn't speak Hungarian), e.g.
+  "Turn on *nappali lámpa* in Homatic". The entity list is saved into the app container after every connect
+  (`siri-catalog.json`, without hidden and diagnostic entities), so Siri sees it without the UI or the server. What Siri may
+  use is decided under **Profile → Siri, Widgets & Shortcuts** (nothing by default): "All" per category (entities added later too),
+  and on/off one by one (`Intents/SiriExposure.swift`, UserDefaults `siri_exposure`; nothing changes in HA). A saved shortcut
+  won't run a disabled entity either; name matching is case- and accent-insensitive. At run time, if the app is in the foreground
+  and connected, its socket is used, otherwise a REST request (`Core/HAQuickClient.swift`) with the same local/remote routing.
+  Unlocking a lock / opening a cover or gate only works on an unlocked phone, or via the "Open …" action after Face ID.
+- `Core/` – `HAConnection` (WebSocket, auth, commands, subscriptions, reconnect), `HAStore` (entities – each one a separate
+  `@Observable`, so only the affected card re-renders), formatting, MDI → SF Symbol icons.
+- `Lovelace/` – actions (tap/hold/icon_tap, confirmation, navigate `#hash` → Bubble pop-up), visibility (screen / state /
+  numeric_state / and / or), live Jinja templates (`render_template`).
+- `Cards/` – native cards. Done: tile, heading, markdown (paragraph, heading, list, quote, table, `<small>`/`<b>`/`<br>`), entities, button, glance, gauge, history-graph, statistics-graph,
+  conditional, stacks, grid, picture-entity (camera), weather-forecast, Bubble Card pop-up (sheet), auto-entities (template filter),
+  mushroom (as tile, template, title, chips), mini-media-player, apexcharts (as history-graph),
+  light / thermostat / humidifier (ring dial), alarm-panel (keypad if `code_format: number`), sensor (with graph),
+  entity-filter, todo-list (`todo/item/list`), calendar (`calendar.get_events`), logbook, clock, iframe (non-persistent WKWebView,
+  http/https only), map (MapKit), picture, picture-elements, plant-status, statistic, area (area, entity and device registries),
+  all energy-* cards (`energy/get_prefs` + hourly / daily `change`; date-selection sets the dashboard's shared period,
+  `DashboardContext.energy`), custom:button-card (without JS templates), custom:mini-graph-card, custom:layout-card.
+  Unknown card → placeholder.
+- Navigation: bottom bar with max. 5 items – the first 4 dashboards in the order (visible in the HA sidebar)
+  + **Profile** (the other dashboards, connection, sign out). The last viewed dashboard opens.
+  The order defaults to the HA sidebar's (frontend user data `sidebar`); it can be rearranged under **Profile → Dashboard order** –
+  this is stored in the app only (UserDefaults `dashboard_order`), nothing changes in HA. New dashboards go to the end of the list.
+- **Music** (if the Music Assistant integration is running and there are MA players): a native dashboard, in the MA panel's place
+  in the order (`navigate` to the MA panel opens this too). `Core/MusicAssistant.swift`, `Core/MAClient.swift` + `Views/Music/`.
+  - **MA API through HA ingress** (`MAClient`): `supervisor/ingress/info` → add-on ingress URL, `supervisor/ingress/session` → a fresh
+    session, then `<ingress>/ws` with the session cookie – the same HA token, no new secret; works for non-admin users too as long as
+    the MA panel isn't admin-only (`supervisor/api` would need an admin). This is where the quality comes from
+    (`provider_mappings[].audio_format` → "FLAC 24/96", "OGG 320"), the recommendations (Tidal mixes etc., `music/browse
+    <provider>://recommendations`) and hiding players in MA (`hide_player_in_ui`, entity ↔ `player_id` from the registry `unique_id`).
+    If it isn't reachable, HA services are used (without quality and recommendations). No Spotify mixes: the Spotify API doesn't
+    expose them (the generated lists – Discover Weekly, Daily Mix – aren't available on the Web API since Nov 2024; started via
+    Spotify Connect, the Music tab shows and controls them).
+  - Library home: recently played albums / playlists, favourite playlists / albums / radios / artists, the streaming recommendations,
+    MA's own shelves (`music/recommendations/items`, provider `recommendations`: recent / most played / forgotten / random…, without
+    the ones already on the home page), categories with a paged list (sorting, favourites only, filter) – `music_assistant.get_library`.
+  - **Music settings** (gear at the top right, `Views/Music/MusicSettings.swift`):
+    - Volume: every speaker (without MA group players) with one slider.
+    - Sources: MA's `providers` music instances with their MA names ("Lilla Spotify"), with a switch. Stored per phone
+      (UserDefaults `music_hidden_sources`, the switched-off ones). The home page and the library show only the enabled ones (MA
+      filters: `library_items` `provider` list, `recommendations/items` `providers`; streaming recommendations per provider); search
+      always searches everything. If a library item is in both a disabled and an enabled source, it plays from the enabled one
+      (`<instance>://<type>/<id>`). Source labels show the instance name.
+    - Grouping with drag & drop: dragging a speaker onto another one's card → `media_player.join`, onto the "ungroup" bar → `unjoin`.
+      Not tied to a brand: only speakers reporting HA's grouping feature take part, and a card only accepts one that MA's
+      `can_group_with` list allows next to its leader (`players/all` is re-fetched on opening and after (un)join).
+  - Groups: the leader is the first item of `group_members`; members aren't separate rows in the picker, the name is
+    "Nappali + Konyha", with 3+ members "Nappali + 2". On the Now Playing sheet a group has one shared volume (scales all
+    proportionally), expanded per speaker.
+  - Search (`music_assistant.search`, 350 ms debounce): type chips, "Library only", results sectioned by type, recent searches.
+  - Drill-down with `media_player/browse_media` (MA uri): artist → albums + tracks, album / playlist → track list
+    (tap on a track = play the list from that track, `start_item`).
+  - Item menu: Play now / Play next / Add to queue / Shuffle / Radio mode (`music_assistant.play_media`) on the selected player.
+  - The selected speaker at the top (tap → picker). Mini player at the bottom; **Now Playing** sheet (with the actually streamed
+    quality): progress + seek, shuffle / repeat, volume / mute, favourite (`*_favourite_current_song` button), "Play here" player
+    picker, Up next (`music_assistant.get_queue`).
+  - Debug: `HA_MUSIC_QUERY`, `HA_MUSIC_ITEM` (`type|uri|name`), `HA_MUSIC_NOWPLAYING` launch variables (DEBUG build only).
+- `Views/` – dashboard (sections 12-column grid, max_columns, masonry), badges, header, more-info sheet
+  (light brightness, climate target/mode/preset, select, number, lock, cover, media; 24-hour chart for sensors,
+  measured + target temperature and heating periods over 24 hours for thermostats (`history` with attributes), a 48-hour logbook for
+  everything except numeric sensors – `logbook/get_events`, who/what did it: a person by the `person.*` `user_id`,
+  automation / script / scheduler name, otherwise "Manual / device").
+  - Debug: `HA_MORE_INFO=<entity_id>` opens the entity's sheet at full height on launch (DEBUG build only).
+- **Statistics** (`Views/StatisticsScreen.swift`): from the details ("Statistics ›") and by tapping a history-graph / statistics-graph /
+  apexcharts card (unless the card has its own `tap_action`). 24 hours / 7 days / 30 days / 1 year, period stepping,
+  toggleable chips for multiple entities, drag for a value bubble (stays inside the chart; for timelines the state +
+  duration under the bar, for daily bars the day's value). Pinch to zoom (max ~1 hour / 6 hours / 1 day / 1 week visible),
+  then scroll sideways – the screen's time charts move together; the "Zoom N× – full view" button resets it.
+  - Measurement: raw history for 24 hours, above that long-term statistics (hour / day / week) with a mean line and min–max band.
+  - Counter (`state_class: total(_increasing)`): `change` bars per hour / day / month.
+  - Thermostat: measured + target + heating (only 24 hours / 7 days – needs detailed history), daily heating hours for 7 days.
+  - On/off entity: timeline, daily on-time for 7 / 30 days; summary tiles (min / max / mean / total / switch-ons).
+  - Debug: `HA_STATS=<id1,id2>|<day|week|month|year>` opens this on launch (DEBUG build only).
 
-## Katalógus + screenshot diff (csak DEBUG)
-Szerver nélkül, determinisztikus adatokkal végignézhető minden kártya × állapot, plusz a valós dashboardok pillanatképe.
-- **Mock backend** (`Core/MockBackend.swift`): ha a `HAConnection.mock` be van állítva, nincs socket – a parancsokra /
-  feliratkozásokra helyben válaszol (`subscribe_entities`, `lovelace/config`, history / statistics / logbook generálva vagy
-  rögzítve, `render_template` térképből vagy egyszerű `states()` / `state_attr()` / `is_state()` behelyettesítéssel, különben a
-  nyers sablon). A `call_service` naplózódik és egyszerű állapotváltást küld vissza (toggle, fényerő, zár, redőny, hangerő…),
-  így a kártyák vezérlői a katalógusban is „működnek”.
-- **Zene esetek** (`Gallery/MusicStories.swift`): főoldal (egy hangszóró / csoport, csak Lilla Spotify), keresés fióknevekkel,
-  beállítások (külön / 2 / 4 hangszórós csoport), Most szól (1 / 2 / 4 hangszóró, lenyitott hangerők) – mock hangszórókkal és
-  MA API-val (`MockBackend.musicAssistant`; a `join` / `unjoin` a mockban is átrendezi a csoportokat).
-- **Esetek** (`Gallery/Stories.swift`): kártyatípusonként, állapot-variánsokkal (be / ki / unavailable / unknown, hosszú név,
-  hiányzó entitás, láthatóság 390 vs 1024 szélességen…). Új eset: egy `Story(...)` sor a megfelelő listába.
-- **Indítás** (szimulátor, `SIMCTL_CHILD_*`, vagy Xcode scheme env):
-  - `HA_GALLERY=1` – katalógus: csoportok → eset sötét + világos módban, állapotváltó, szolgáltatáshívás-napló, config.
-  - `HA_STORY=<id>` – egy eset teljes képernyőn (`HA_SCHEME=light`, `HA_STORY_PAGE=n`); `HA_STORY=list` kiírja az id-ket.
-  - `HA_FIXTURE=<név>` – a **teljes app** (fülek, more-info, statisztika) offline, a pillanatképpel.
-  - `HA_NOW=<ISO idő>` – rögzített „most” (grafikonok, relatív idők); a screenshot script ezt használja.
-- Xcode canvas: `Gallery/Previews.swift` – csoportonként egy `#Preview`.
-- **Valós pillanatkép:** `node scripts/fixture.mjs --name otthon-uj otthon-uj futes-dashboard` → `ios-app/fixtures/<név>.json`
-  (csak olvas a HA-ból: config, hivatkozott állapotok, kiértékelt sablonok, rövid history; token / koordináták nélkül,
-  user_id anonimizálva). A fájl **nincs a bundle-ben**: a DEBUG kód a forrásfából olvassa (szimulátor, preview) – release-be
-  nem kerülhet. Otthoni állapotot tartalmaz, ne oszd meg. A „Dashboard: …” esetek ebből jönnek.
-- **Demo dashboard:** `ios-app/fixtures/demo.json` – kézzel írt, kitalált adatok, minden támogatott kártya egy Sections
-  és egy Masonry nézetben. Nem a `fixture.mjs` írja: új kártyánál kézzel kell bővíteni, hogy a „Dashboard: Demo”
-  esetekben is benne legyen.
-- **Screenshot diff:** `node scripts/stories.mjs [--device iphone|ipad] [--only <szöveg>] [--no-build]` – Debug build,
-  minden eset sötétben és világosban (dashboardok csak sötétben, oldalanként), rögzített idővel és status barral, majd
-  összevetés: `ios-app/snapshots/<device>/{baseline,current,diff}` → OK / CHANGED / NEW összesítő, a diff képen pirossal
-  a változott pixelek, sárga kerettel a terület. Elfogadás: `node scripts/stories.mjs --accept [id…]`.
-  Képösszevetés: `scripts/imgdiff.swift` (CoreGraphics, csatornánkénti tűréssel).
-- **Minden App Store feltöltés előtt kötelező:** `node scripts/stories.mjs` (iPhone és `--device ipad`) → 0 CHANGED / FAILED.
-  Minden CHANGED képet nézz át a `diff/` mappában; csak a szándékos változásokat fogadd el (`--accept <id…>`), a többit
-  javítsd. A fixture-t ne frissítsd közben (új adat = minden dashboard kép CHANGED, elfedi a valódi hibát): friss
-  pillanatkép (`scripts/fixture.mjs`) külön lépés, utána a `dashboard-*` képek újra-elfogadásával.
+## Catalog + screenshot diff (DEBUG only)
+Every card × state can be browsed without a server, with deterministic data, plus snapshots of the real dashboards.
+- **Mock backend** (`Core/MockBackend.swift`): when `HAConnection.mock` is set there's no socket – commands /
+  subscriptions are answered locally (`subscribe_entities`, `lovelace/config`, history / statistics / logbook generated or
+  recorded, `render_template` from a map or by simple `states()` / `state_attr()` / `is_state()` substitution, otherwise the
+  raw template). `call_service` is logged and sends back a simple state change (toggle, brightness, lock, cover, volume…),
+  so the cards' controls "work" in the catalog too.
+- **Music cases** (`Gallery/MusicStories.swift`): home page (one speaker / a group, Lilla Spotify only), search with account names,
+  settings (single / 2 / 4-speaker group), Now Playing (1 / 2 / 4 speakers, expanded volumes) – with mock speakers and the
+  MA API (`MockBackend.musicAssistant`; `join` / `unjoin` rearrange the groups in the mock too).
+- **Cases** (`Gallery/Stories.swift`): per card type, with state variants (on / off / unavailable / unknown, long name,
+  missing entity, visibility at 390 vs 1024 width…). New case: one `Story(...)` line in the right list.
+- **Launch** (simulator, `SIMCTL_CHILD_*`, or Xcode scheme env):
+  - `HA_GALLERY=1` – catalog: groups → case in dark + light mode, state switcher, service call log, config.
+  - `HA_STORY=<id>` – one case full screen (`HA_SCHEME=light`, `HA_STORY_PAGE=n`); `HA_STORY=list` prints the ids.
+  - `HA_FIXTURE=<name>` – the **whole app** (tabs, more-info, statistics) offline, with the snapshot.
+  - `HA_NOW=<ISO time>` – a fixed "now" (charts, relative times); the screenshot script uses this.
+- Xcode canvas: `Gallery/Previews.swift` – one `#Preview` per group.
+- **Real snapshot:** `node scripts/fixture.mjs --name otthon-uj otthon-uj futes-dashboard` → `ios-app/fixtures/<name>.json`
+  (read-only against HA: config, referenced states, evaluated templates, short history; without token / coordinates,
+  user_id anonymized). The file is **not in the bundle**: the DEBUG code reads it from the source tree (simulator, preview) – it
+  can't get into a release. It contains home state, don't share it. The "Dashboard: …" cases come from it.
+- **Demo dashboard:** `ios-app/fixtures/demo.json` – hand-written, made-up data, every supported card in a Sections
+  and a Masonry view. Not written by `fixture.mjs`: for a new card it has to be extended by hand so it shows up in the
+  "Dashboard: Demo" cases too.
+- **Screenshot diff:** `node scripts/stories.mjs [--device iphone|ipad] [--only <text>] [--no-build]` – Debug build,
+  every case in dark and light (dashboards dark only, page by page), with a fixed time and status bar, then
+  comparison: `ios-app/snapshots/<device>/{baseline,current,diff}` → OK / CHANGED / NEW summary, the diff image shows
+  changed pixels in red, the area in a yellow frame. Accept: `node scripts/stories.mjs --accept [id…]`.
+  Image comparison: `scripts/imgdiff.swift` (CoreGraphics, with a per-channel tolerance).
+- **Mandatory before every App Store upload:** `node scripts/stories.mjs` (iPhone and `--device ipad`) → 0 CHANGED / FAILED.
+  Review every CHANGED image in the `diff/` folder; accept only intended changes (`--accept <id…>`), fix the rest.
+  Don't refresh the fixture in the meantime (new data = every dashboard image CHANGED, hiding the real bug): a fresh
+  snapshot (`scripts/fixture.mjs`) is a separate step, followed by re-accepting the `dashboard-*` images.
 
-## Widgetek (`HomaticWidgets` extension)
-- **Control Center / zárolt képernyő / Action gomb:** „Home Assistant eszköz” (be/ki), „Zár vagy redőny/kapu” (nyitás/
-  feloldás zárolt telefonon Face ID-t kér, `authenticationPolicy`), „Home Assistant jelenet” (gomb).
-- **Kezdőképernyő:** Kapcsolók (kicsi 1, közepes 4, nagy 8 entitás; koppintás = kapcsolás, zár/redőny csak feloldott
-  telefonon), Állapot (kicsi/közepes + zárolt képernyő: kör, téglalap, sor; koppintás → `homatic://entity/<id>` →
-  more-info az appban).
-- **Állapotok:** több entitás egy widgetben (kicsi 2, közepes 4, nagy 8, zárolt képernyő téglalap 3 sor); közepes / nagy
-  méretben soronként külön link az entitásra.
-- **Live Activity:** more-info → „Követés Live Activityben”. Push nincs: csak amíg az app fut, addig frissül.
-- Az entitás a widget szerkesztésében választható, ugyanabból a listából, amit a Sirinek engedélyeztél (Profil → Siri, widgetek
-  és Parancsok; `SiriExposure`, App Group). Ha utólag kikapcsolod, a widget „Nincs bekapcsolva” lesz, és nem kapcsol.
-- Közös kód: `Shared/` (mindkét target tagja). App Group `group.com.istvanmakary.homatic`: címek (UserDefaults suite),
-  `siri-catalog.json`, `widget-states.json` (a widgeteken lévő entitások utolsó állapota). Token: megosztott Keychain-csoport
-  `<team>.com.istvanmakary.homatic.shared`; a régi tételt és a régi UserDefaults-címeket az app első indításkor átmozgatja.
-- A widget csak REST-et használ (`HAQuickClient`, local → remote), 20 percenként frissül, hibánál a cache-ből rajzol
-  (offline jel). Amíg az app fut, a socket változásait legfeljebb percenként a cache-be írja és újrarajzoltatja a widgeteket
-  (`Core/WidgetSync.swift`).
-- Verzió: a `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` az extension targetben is szerepel, a kettőnek egyeznie kell.
+## Unit tests (`HANativeTests`)
+- Swift Testing, `@testable import HANative`, no external dependencies; the app is the host (Debug). The shared `HANative` scheme's
+  test action pins the time (`HA_NOW=2026-12-01T09:41:00Z`, same as the stories), the time zone (Budapest) and the language (hu),
+  and sets `HA_UNIT_TESTS`: then the app draws no UI and doesn't connect.
+- Run: `xcodebuild test -project HANative.xcodeproj -scheme HANative -destination 'id=<udid>'` – on the dedicated
+  "iPhone 17 Pro (unit tests)" simulator, so it doesn't clash with stories runs (the tests write to the App Group
+  widget cache, the Keychain and the music settings, and restore them afterwards). Coverage: `-enableCodeCoverage YES`.
+- Covered: the pure logic (`Shared/Core`, Siri / widget selection, Lovelace visibility and actions, dashboard order,
+  markdown, card helpers, chart / energy / thermostat calculations, the Music Assistant model), and the cards' and screens'
+  decisions via `HAStore(mock:)` + `MockBackend`: which service call goes out (`mock.calls`), spinner (`slow`),
+  error snackbar (`toast`), state updates. The look is the screenshot catalog's job.
+- Not covered: the real socket / OAuth / REST / MA-ingress networking (`HAConnection`, `HAAuth`, `HAQuickClient`, `MAClient`).
+- New logic / card → tests in the same change (`HANativeTests/`, files join the target automatically).
 
-## Hiányzik / ötletek
-card_mod CSS (szándékosan nincs), scheduler-card szerkesztő, tile `features`, kamera élőkép (most 10 mp-es állókép),
-offline cache az utolsó állapotról (az appban; a widgeteknek már van), Live Activity push-frissítés (APNs), push.
+## Widgets (`HomaticWidgets` extension)
+- **Control Center / lock screen / Action button:** "Home Assistant device" (on/off), "Lock or cover/gate" (opening/
+  unlocking on a locked phone asks for Face ID, `authenticationPolicy`), "Home Assistant scene" (button).
+- **Home screen:** Switches (small 1, medium 4, large 8 entities; tap = toggle, lock/cover only on an unlocked
+  phone), State (small/medium + lock screen: circular, rectangular, inline; tap → `homatic://entity/<id>` →
+  more-info in the app).
+- **States:** several entities in one widget (small 2, medium 4, large 8, lock screen rectangular 3 rows); in medium / large
+  sizes each row links to its entity separately.
+- **Live Activity:** more-info → "Follow in a Live Activity". No push: it only updates while the app is running.
+- **Notifications:** Server settings → Notifications registers the phone in HA as a `mobile_app` device (`notify.mobile_app_homatic`). HA posts to the relay at `auth.homatic.app/push` (`auth-page/worker.js`), which forwards to APNs; the `HomaticNotifications` service extension adds camera / image attachments and buttons. Buttons fire `mobile_app_notification_action` like the Companion app.
+- The entity is picked when editing the widget, from the same list you enabled for Siri (Profile → Siri, Widgets
+  & Shortcuts; `SiriExposure`, App Group). If you turn it off later, the widget shows "Not turned on" and doesn't switch.
+- Shared code: `Shared/` (member of both targets). App Group `group.com.istvanmakary.homatic`: addresses (UserDefaults suite),
+  `siri-catalog.json`, `widget-states.json` (last state of the entities on widgets). Token: shared Keychain group
+  `<team>.com.istvanmakary.homatic.shared`; the app moves the old item and the old UserDefaults addresses over on first launch.
+- The widget uses REST only (`HAQuickClient`, local → remote), refreshes every 20 minutes, and on errors draws from the cache
+  (offline indicator). While the app runs, it writes the socket's changes to the cache at most once a minute and has the widgets
+  redrawn (`Core/WidgetSync.swift`).
+- Version: `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` are set in the extension target too, the two must match.
+
+## Missing / ideas
+card_mod CSS (intentionally not supported), scheduler-card editor, tile `features`, live camera view (currently a still every 10 s),
+offline cache of the last state (in the app; the widgets already have one), Live Activity push updates (APNs), clearing notifications from HA (`clear_notification`).

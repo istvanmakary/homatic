@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct HANativeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var credentials = Credentials.load()
     @AppStorage(Appearance.key) private var appearance = Appearance.dark.rawValue
 
@@ -16,7 +17,9 @@ struct HANativeApp: App {
         WindowGroup {
             Group {
                 #if DEBUG
-                if let launch = GalleryLaunch.current {
+                if Self.isUnitTestHost {
+                    Color.clear // unit tests: no connection, no saved credentials touched
+                } else if let launch = GalleryLaunch.current {
                     GalleryLaunchView(launch: launch)
                 } else {
                     app
@@ -29,6 +32,11 @@ struct HANativeApp: App {
             .preferredColorScheme(launchScheme ?? Appearance(rawValue: appearance)?.colorScheme ?? .dark)
         }
     }
+
+    #if DEBUG
+    /// Hosting `HANativeTests` (the scheme's test action sets `HA_UNIT_TESTS`).
+    static let isUnitTestHost = ProcessInfo.processInfo.environment["HA_UNIT_TESTS"] != nil
+    #endif
 
     private var launchScheme: ColorScheme? {
         #if DEBUG
@@ -218,6 +226,12 @@ struct RootView: View {
         }
         .onChange(of: tab) { _, t in if t != Self.profileTab { lastDashboard = t } }
         .onOpenURL { url in
+            if let id = DeepLink.entityID(url) { linkedEntity = id }
+        }
+        .onChange(of: PushManager.shared.pendingLink, initial: true) { _, url in
+            // A tapped notification (also the one that launched the app).
+            guard let url else { return }
+            PushManager.shared.pendingLink = nil
             if let id = DeepLink.entityID(url) { linkedEntity = id }
         }
         .sheet(item: Binding(get: { linkedEntity.map(IdentifiedString.init) }, set: { linkedEntity = $0?.id })) { item in
