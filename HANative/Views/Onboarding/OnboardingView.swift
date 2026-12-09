@@ -149,8 +149,8 @@ struct OnboardingView: View {
         onFinish(store.credentials, store)
     }
 
-    /// The signed-in HA user's display name, for the push device's name.
+    /// The signed-in HA user's display name, for the push device's name. Capped: it runs before the button shows busy.
     private func userName() async -> String {
-        (try? await store?.connection.command(.object(["type": .string("auth/current_user")])))?["name"]?.string ?? ""
+        (try? await store?.connection.command(.object(["type": .string("auth/current_user")]), timeout: 3))?["name"]?.string ?? ""
     }
 }

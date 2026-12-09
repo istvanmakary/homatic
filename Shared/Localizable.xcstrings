@@ -204,6 +204,16 @@
         }
       }
     },
+    "Couldn't get a notification token from Apple. Please try again later." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült értesítési tokent kapni az Apple-től. Próbáld újra később."
+          }
+        }
+      }
+    },
     "Current network" : {
       "localizations" : {
         "hu" : {
@@ -390,6 +400,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folyamatban"
+          }
+        }
+      }
+    },
+    "No Home Assistant? Explore a shared demo home." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs Home Assistantod? Nézz körül egy közös demó otthonban."
+          }
+        }
+      }
+    },
+    "Try the demo home" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demó otthon kipróbálása"
           }
         }
       }

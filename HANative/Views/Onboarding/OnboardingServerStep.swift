@@ -21,6 +21,7 @@ struct OnboardingServerStep: View {
     @State private var showToken = false
     @State private var signingIn = false
     @State private var testing = false
+    @State private var demoSigningIn = false
     @State private var error: String?
 
     init(nav: OnboardingNav, status: Status?, error: String? = nil, onSignedIn: @escaping (Credentials) -> Void) {
@@ -32,7 +33,7 @@ struct OnboardingServerStep: View {
 
     var body: some View {
         OnboardingPage(nav: nav, primary: status == nil ? "Sign in" : "Continue", primaryBusy: signingIn,
-                       primaryDisabled: testing,
+                       primaryDisabled: testing || demoSigningIn,
                        action: { if status == nil { Task { await signIn() } } else { nav.next() } }) {
             IconTile(symbol: "server.rack", size: 52, ring: true)
             OnboardingTitle(title: "Connect your server",
@@ -60,6 +61,7 @@ struct OnboardingServerStep: View {
                 .foregroundStyle(.red)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        demoButton
         DisclosureGroup("Use a token instead", isExpanded: $showToken) {
             VStack(alignment: .leading, spacing: 10) {
                 SecureField("Long-lived access token", text: $token)
@@ -72,12 +74,31 @@ struct OnboardingServerStep: View {
                     if testing { ProgressView() } else { Text("Connect") }
                 }
                 .buttonStyle(.bordered)
-                .disabled(token.isEmpty || testing || signingIn)
+                .disabled(token.isEmpty || testing || signingIn || demoSigningIn)
             }
             .padding(.top, 10)
         }
         .font(Typo.header)
         .tint(.secondary)
+    }
+
+    /// No Home Assistant (yet), or App Review: the shared demo home, signed in with its published account.
+    private var demoButton: some View {
+        Button { Task { await tryDemo() } } label: {
+            HStack(spacing: 12) {
+                IconTile(symbol: "sparkles", size: 36)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Try the demo home").font(Typo.cardTitle).foregroundStyle(.primary)
+                    Text("No Home Assistant? Explore a shared demo home.").font(Typo.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                if demoSigningIn { ProgressView() } else { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onboardingCard()
+        .disabled(signingIn || testing || demoSigningIn)
     }
 
     private func field(_ symbol: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey,
@@ -135,6 +156,27 @@ struct OnboardingServerStep: View {
             if let signedIn = try await LoginFlow.run(c, webAuth: webAuth) { onSignedIn(signedIn) }
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+
+    /// The demo server as the (remote) address, signed in with the demo account; if that fails, its login page
+    /// (prefilled with the same account) in the browser sheet.
+    private func tryDemo() async {
+        error = nil
+        demoSigningIn = true; defer { demoSigningIn = false }
+        local = ""
+        remote = DemoServer.url.absoluteString
+        var c = Credentials(localURL: nil, remoteURL: DemoServer.url, auth: .longLived(""))
+        do {
+            c.auth = try await HAAuth.demoLogin()
+            c.save()
+            onSignedIn(c)
+        } catch {
+            do {
+                if let signedIn = try await LoginFlow.run(c, webAuth: webAuth) { onSignedIn(signedIn) }
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 

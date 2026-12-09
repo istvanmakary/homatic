@@ -18,12 +18,16 @@ final class PushManager {
     var pendingLink: URL?
 
     private var tokenWaiter: CheckedContinuation<Data, Error>?
+    /// The latest APNs token of this launch.
+    private var lastToken: Data?
+    /// A token update to HA in flight (launch and activation both hand over the token).
+    private var updatingToken = false
     private let log = Logger(subsystem: "com.istvanmakary.homatic", category: "push")
 
     private init() {
-        // Back from iOS Settings: the switch there may have changed.
+        // Back from iOS Settings: the switch there may have changed. Also the token again, in case telling HA failed.
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in await PushManager.shared.refreshPermission() }
+            Task { @MainActor in await PushManager.shared.syncToken() }
         }
     }
 
@@ -39,8 +43,9 @@ final class PushManager {
         permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
-    /// Launch: a fresh APNs token (it can change) – only when notifications are actually on.
-    func launch() async {
+    /// Launch and every return to the foreground: a fresh APNs token (it can change) – only when notifications are
+    /// actually on. iOS hands the token back at once; `didRegister` tells HA only if HA has a different one.
+    func syncToken() async {
         await refreshPermission()
         if isOn { UIApplication.shared.registerForRemoteNotifications() }
     }
@@ -100,33 +105,57 @@ final class PushManager {
 
     // MARK: - APNs token (AppDelegate)
 
+    /// Coming back from the permission alert, `syncToken` asks for the token too, and iOS may answer both requests with
+    /// one callback – possibly before this one waits. So: the token that already came in counts, and the wait is capped.
     private func deviceToken() async throws -> Data {
-        try await withCheckedThrowingContinuation { c in
+        let timeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            guard !Task.isCancelled, let self, let w = self.tokenWaiter else { return }
+            self.tokenWaiter = nil
+            if let t = self.lastToken { w.resume(returning: t) } else { w.resume(throwing: NoToken()) }
+        }
+        defer { timeout.cancel() }
+        return try await withCheckedThrowingContinuation { c in
             tokenWaiter?.resume(throwing: CancellationError())
             tokenWaiter = c
             UIApplication.shared.registerForRemoteNotifications()
         }
     }
 
+    private struct NoToken: LocalizedError {
+        var errorDescription: String? { String(localized: "Couldn't get a notification token from Apple. Please try again later.") }
+    }
+
     func didRegister(_ token: Data) {
+        lastToken = token
         if let w = tokenWaiter {
             tokenWaiter = nil
             w.resume(returning: token)
             return
         }
-        // Launches with an existing registration: tell HA if APNs handed out a new token (reinstall, restore).
+        // Launches with an existing registration: tell HA if APNs handed out a new token (reinstall, restore, debug →
+        // TestFlight: sandbox → prod). Right after launch HA may not be reachable yet, so a few retries here, and
+        // `syncToken` tries again on every return to the foreground.
         let t = PushRegistration.token(token)
-        guard var r = registration, r.pushToken != t else { return }
+        guard registration.map({ $0.pushToken != t }) == true, !updatingToken else { return }
+        updatingToken = true
         Task {
-            do {
-                try await updateRegistration(r.webhookID, token: t)
-                r.pushToken = t
-                r.save()
-                registration = r
-            } catch HAQuickClient.Failure.http(410, _) {
-                disable() // deleted in HA
-            } catch {
-                log.error("push token update failed: \(error.localizedDescription, privacy: .public)")
+            defer { updatingToken = false }
+            for delay in [0, 5, 15, 45] {
+                try? await Task.sleep(for: .seconds(delay))
+                guard var r = registration, r.pushToken != t else { return }
+                do {
+                    try await updateRegistration(r.webhookID, token: t)
+                    r.pushToken = t
+                    r.save()
+                    registration = r
+                    return
+                } catch HAQuickClient.Failure.http(410, _) {
+                    disable() // deleted in HA
+                    return
+                } catch {
+                    log.error("push token update failed: \(error.localizedDescription, privacy: .public)")
+                }
             }
         }
     }
@@ -182,7 +211,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        Task { @MainActor in await PushManager.shared.launch() }
+        Task { @MainActor in await PushManager.shared.syncToken() }
         return true
     }
 

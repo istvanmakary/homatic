@@ -1,6 +1,13 @@
 import AuthenticationServices
 import Foundation
 
+/// The public demo home (`demo-server/`, a mock HA on Cloudflare) and its published, shared account.
+enum DemoServer {
+    static let url = URL(string: "https://demo.homatic.app")!
+    static let username = "demo"
+    static let password = "homatic-demo"
+}
+
 /// HA login (OAuth / IndieAuth) and access tokens. Long-lived tokens are used as is; with OAuth a 30-minute access
 /// token is fetched with the refresh token and kept in memory only.
 /// The refresh token goes only where the access token would: the route `HAConnection.pickRoute` chose
@@ -90,6 +97,36 @@ final class HAAuth {
             URLQueryItem(name: "state", value: state),
         ]
         let callback = try await authenticate(c.url!)
+        return try await exchange(callback, state: state, base: base)
+    }
+
+    /// The demo server's shared account, signed in without a browser: its login page is a plain form, so the app posts
+    /// the published demo credentials itself and reads the code from the redirect. Only ever sent to `DemoServer.url`.
+    static func demoLogin() async throws -> Credentials.Auth {
+        let base = DemoServer.url
+        let state = UUID().uuidString
+        var req = URLRequest(url: base.appendingPathComponent("auth/authorize"))
+        req.httpMethod = "POST"
+        req.timeoutInterval = 10
+        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var form = URLComponents()
+        form.queryItems = [URLQueryItem(name: "client_id", value: Credentials.clientID),
+                           URLQueryItem(name: "redirect_uri", value: Credentials.redirect),
+                           URLQueryItem(name: "state", value: state),
+                           URLQueryItem(name: "username", value: DemoServer.username),
+                           URLQueryItem(name: "password", value: DemoServer.password)]
+        req.httpBody = form.percentEncodedQuery?.data(using: .utf8)
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        let (_, resp) = try await session.data(for: req, delegate: NoRedirects())
+        guard let http = resp as? HTTPURLResponse, http.statusCode == 302,
+              let location = http.value(forHTTPHeaderField: "Location"), let callback = URL(string: location),
+              location.hasPrefix(Credentials.redirect) else { throw Failure.http((resp as? HTTPURLResponse)?.statusCode ?? 0) }
+        return try await exchange(callback, state: state, base: base)
+    }
+
+    /// Callback (`homatic://auth?code=…&state=…`) → tokens; the fresh access token is handed to the first connect.
+    private static func exchange(_ callback: URL, state: String, base: URL) async throws -> Credentials.Auth {
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         guard items.first(where: { $0.name == "state" })?.value == state,
               let code = items.first(where: { $0.name == "code" })?.value else { throw Failure.badState }
@@ -98,6 +135,12 @@ final class HAAuth {
         guard let refresh = json["refresh_token"]?.string, let token = Self.token(json) else { throw Failure.badState }
         handoff = [refresh: token]
         return .oauth(refresh: refresh)
+    }
+
+    /// Keeps the 302 to `homatic://auth` as the answer instead of following it.
+    private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest) async -> URLRequest? { nil }
     }
 
     /// Sign out: deletes the refresh token on the server (and every access token made with it). Best effort.

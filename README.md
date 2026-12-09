@@ -104,6 +104,31 @@ No external dependencies. iOS 18+, Xcode 27.
   - On/off entity: timeline, daily on-time for 7 / 30 days; summary tiles (min / max / mean / total / switch-ons).
   - Debug: `HA_STATS=<id1,id2>|<day|week|month|year>` opens this on launch (DEBUG build only).
 
+## Demo server (`demo.homatic.app`)
+A public mock Home Assistant for the App Store review and the website: the app connects to it exactly as to a real HA
+(OAuth login page → WebSocket API → REST, Music Assistant through "ingress"), no app changes. Source: `../demo-server/`
+(Cloudflare Worker + one SQLite-backed Durable Object, plain JS, no build step).
+- **Login:** username `demo`, password `homatic-demo` (shown on the login page). Non-admin user "Demo User"
+  (`person.demo_user`); every login gets its own signed refresh token, sign-out revokes only that one.
+- **Shared house:** everyone sees the same English demo home live (Home / Energy / Climate dashboards with every natively
+  supported card type, cameras, Music Assistant with a made-up library). Simulation tick every 30 s while someone is
+  connected; reset to the seed every hour and 10 minutes after the last client left.
+- **Abuse limits:** per-IP rate limits (login, API, sockets, service calls), 64 KB messages, 300 sockets, templates only
+  substituted (never executed), nothing is proxied to a real service, push registration accepted but nothing is sent.
+- **Local:** `cd demo-server && npx wrangler dev --ip 0.0.0.0` (`.dev.vars`: `DEMO_SECRET`, `DEV=1` enables
+  `/debug/reset` and `/debug/tick`); in the app: local address `http://<mac-ip>:8787`.
+- **Test:** `node demo-server/test/smoke.mjs [http://localhost:8787 | https://demo.homatic.app]` – login flow, every WS command
+  the app sends, a service call seen by a second client, REST, MA ingress, pictures, refresh / revoke.
+- **Deploy:** `npx wrangler deploy` (secret once: `npx wrangler secret put DEMO_SECRET`). Pictures:
+  `swift demo-server/scripts/gen-assets.swift` (all generated, no third-party images).
+- **App Store Connect → review notes:**
+  > This app is a client for Home Assistant. A demo server is provided: on the "Connect your server" step tap
+  > "Try the demo home" – the app connects to `https://demo.homatic.app` and signs in with the demo account
+  > (username `demo`, password `homatic-demo`). The demo home is shared and resets every hour.
+- **In the app:** onboarding server step → "Try the demo home" (`OnboardingServerStep.tryDemo`): remote address
+  `https://demo.homatic.app`, and `HAAuth.demoLogin` posts the published demo account to the demo's login form itself
+  (no browser; only ever to `DemoServer.url`). If that fails, the normal browser login opens, prefilled with the account.
+
 ## Catalog + screenshot diff (DEBUG only)
 Every card × state can be browsed without a server, with deterministic data, plus snapshots of the real dashboards.
 - **Mock backend** (`Core/MockBackend.swift`): when `HAConnection.mock` is set there's no socket – commands /
