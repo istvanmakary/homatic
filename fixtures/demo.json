@@ -1,0 +1,1421 @@
+{
+ "captured_at": 1796600000,
+ "dashboard_list": [
+  {
+   "url_path": "demo",
+   "title": "Demo",
+   "icon": "mdi:home-variant",
+   "show_in_sidebar": true,
+   "mode": "storage"
+  }
+ ],
+ "areas": [
+  {
+   "area_id": "nappali",
+   "name": "Nappali"
+  }
+ ],
+ "dashboards": {
+  "demo": {
+   "title": "Demo",
+   "views": [
+    {
+     "title": "Áttekintés",
+     "path": "attekintes",
+     "icon": "mdi:home",
+     "type": "sections",
+     "max_columns": 4,
+     "badges": [
+      {
+       "type": "entity",
+       "entity": "person.anna"
+      },
+      {
+       "type": "entity",
+       "entity": "person.bence"
+      },
+      {
+       "type": "entity",
+       "entity": "sensor.kinti_homerseklet"
+      }
+     ],
+     "sections": [
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "Fények",
+         "icon": "mdi:lightbulb-group"
+        },
+        {
+         "type": "tile",
+         "entity": "light.nappali",
+         "features": [
+          {
+           "type": "light-brightness"
+          }
+         ]
+        },
+        {
+         "type": "tile",
+         "entity": "light.konyha"
+        },
+        {
+         "type": "tile",
+         "entity": "light.haloszoba"
+        },
+        {
+         "type": "tile",
+         "entity": "light.terasz"
+        },
+        {
+         "type": "light",
+         "entity": "light.haloszoba"
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "Klíma",
+         "icon": "mdi:thermostat"
+        },
+        {
+         "type": "thermostat",
+         "entity": "climate.nappali"
+        },
+        {
+         "type": "tile",
+         "entity": "climate.haloszoba"
+        },
+        {
+         "type": "custom:mushroom-climate-card",
+         "entity": "climate.furdoszoba"
+        },
+        {
+         "type": "gauge",
+         "entity": "sensor.nappali_paratartalom",
+         "name": "Páratartalom",
+         "min": 0,
+         "max": 100,
+         "severity": {
+          "green": 40,
+          "yellow": 60,
+          "red": 70
+         }
+        },
+        {
+         "type": "entities",
+         "entities": [
+          "select.futesi_mod",
+          "fan.furdoszoba",
+          "input_boolean.vendeg_mod"
+         ]
+        },
+        {
+         "type": "sensor",
+         "entity": "sensor.haloszoba_homerseklet",
+         "graph": "line",
+         "hours_to_show": 24
+        },
+        {
+         "type": "entity-filter",
+         "entities": [
+          "light.nappali",
+          "light.konyha",
+          "light.haloszoba"
+         ],
+         "conditions": [
+          {
+           "condition": "state",
+           "state": "on"
+          }
+         ],
+         "card": {
+          "type": "glance",
+          "title": "Égő lámpák (entity-filter)"
+         }
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "Biztonság",
+         "icon": "mdi:shield-home"
+        },
+        {
+         "type": "conditional",
+         "conditions": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.bejarati_ajto",
+           "state": "on"
+          }
+         ],
+         "card": {
+          "type": "markdown",
+          "content": "**⚠️ A bejárati ajtó nyitva van.**"
+         }
+        },
+        {
+         "type": "tile",
+         "entity": "lock.bejarat"
+        },
+        {
+         "type": "tile",
+         "entity": "cover.nappali_redony"
+        },
+        {
+         "type": "glance",
+         "entities": [
+          "binary_sensor.bejarati_ajto",
+          "binary_sensor.eloszoba_mozgas",
+          "binary_sensor.halo_ablak",
+          "binary_sensor.mosokonyha_viz"
+         ]
+        },
+        {
+         "type": "picture-entity",
+         "entity": "camera.bejarat",
+         "camera_view": "auto"
+        },
+        {
+         "type": "picture-glance",
+         "camera_image": "camera.bejarat",
+         "title": "Bejárat",
+         "entities": [
+          "lock.bejarat",
+          "binary_sensor.eloszoba_mozgas"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "Média",
+         "icon": "mdi:speaker"
+        },
+        {
+         "type": "media-control",
+         "entity": "media_player.nappali"
+        },
+        {
+         "type": "custom:mini-media-player",
+         "entity": "media_player.konyha"
+        },
+        {
+         "type": "horizontal-stack",
+         "cards": [
+          {
+           "type": "button",
+           "entity": "scene.mozi",
+           "tap_action": {
+            "action": "toggle"
+           }
+          },
+          {
+           "type": "button",
+           "entity": "script.jo_ejszakat",
+           "icon": "mdi:weather-night"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "Időjárás és energia",
+         "icon": "mdi:weather-partly-cloudy"
+        },
+        {
+         "type": "weather-forecast",
+         "entity": "weather.otthon",
+         "forecast_type": "daily"
+        },
+        {
+         "type": "tile",
+         "entity": "sensor.haz_fogyasztas",
+         "grid_options": {
+          "columns": 6
+         }
+        },
+        {
+         "type": "tile",
+         "entity": "sensor.napelem_teljesitmeny",
+         "grid_options": {
+          "columns": 6
+         }
+        },
+        {
+         "type": "energy-grid-neutrality-gauge"
+        },
+        {
+         "type": "markdown",
+         "content": "| Mérő | Ma |\n|:--|--:|\n| Fogyasztás | 12,4 kWh |\n| Napelem | 9,8 kWh |\n\n<small>Demo adatok</small>"
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "Grafikonok",
+         "icon": "mdi:chart-line"
+        },
+        {
+         "type": "history-graph",
+         "title": "Hőmérséklet",
+         "hours_to_show": 24,
+         "entities": [
+          "sensor.nappali_homerseklet",
+          "sensor.haloszoba_homerseklet",
+          "sensor.kinti_homerseklet"
+         ]
+        },
+        {
+         "type": "history-graph",
+         "title": "Jelenlét",
+         "hours_to_show": 24,
+         "entities": [
+          "binary_sensor.eloszoba_mozgas",
+          "binary_sensor.bejarati_ajto"
+         ]
+        },
+        {
+         "type": "statistics-graph",
+         "title": "Energia (7 nap)",
+         "entities": [
+          "sensor.napi_energia"
+         ],
+         "chart_type": "bar",
+         "period": "day",
+         "days_to_show": 7,
+         "stat_types": [
+          "change"
+         ]
+        },
+        {
+         "type": "custom:apexcharts-card",
+         "header": {
+          "show": true,
+          "title": "Fogyasztás"
+         },
+         "graph_span": "12h",
+         "series": [
+          {
+           "entity": "sensor.haz_fogyasztas",
+           "name": "Ház"
+          },
+          {
+           "entity": "sensor.napelem_teljesitmeny",
+           "name": "Napelem"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "Custom kártyák",
+         "icon": "mdi:puzzle"
+        },
+        {
+         "type": "custom:mushroom-title-card",
+         "title": "Jó estét!",
+         "subtitle": "{{ states('sensor.kinti_homerseklet') | round(0) | int }} °C kint · {{ states.light | selectattr('state', 'eq', 'on') | list | count }} lámpa ég"
+        },
+        {
+         "type": "custom:mushroom-chips-card",
+         "chips": [
+          {
+           "type": "entity",
+           "entity": "person.anna"
+          },
+          {
+           "type": "template",
+           "icon": "mdi:thermometer",
+           "content": "{{ states('sensor.kinti_homerseklet') }} °C"
+          },
+          {
+           "type": "conditional",
+           "conditions": [
+            {
+             "condition": "state",
+             "entity": "lock.bejarat",
+             "state": "locked"
+            }
+           ],
+           "chip": {
+            "type": "entity",
+            "entity": "lock.bejarat"
+           }
+          }
+         ]
+        },
+        {
+         "type": "custom:mushroom-light-card",
+         "entity": "light.nappali",
+         "show_brightness_control": true
+        },
+        {
+         "type": "custom:mushroom-template-card",
+         "primary": "Nappali {{ states('sensor.nappali_homerseklet') | round(1) }} °C",
+         "secondary": "Pára {{ states('sensor.nappali_paratartalom') | round(0) | int }} %",
+         "icon": "mdi:sofa",
+         "icon_color": "orange"
+        },
+        {
+         "type": "custom:bubble-card",
+         "card_type": "button",
+         "button_type": "switch",
+         "entity": "switch.kavefozo"
+        },
+        {
+         "type": "custom:auto-entities",
+         "card": {
+          "type": "entities",
+          "title": "Égő lámpák"
+         },
+         "filter": {
+          "template": "{{ states.light | selectattr('state', 'eq', 'on') | map(attribute='entity_id') | list }}"
+         },
+         "show_empty": false
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "További kártyák",
+         "icon": "mdi:view-grid-plus"
+        },
+        {
+         "type": "alarm-panel",
+         "entity": "alarm_control_panel.otthon"
+        },
+        {
+         "type": "map",
+         "entities": [
+          "person.bence",
+          "zone.home"
+         ]
+        },
+        {
+         "type": "todo-list",
+         "entity": "todo.bevasarlas"
+        },
+        {
+         "type": "energy-distribution"
+        },
+        {
+         "type": "custom:button-card",
+         "entity": "light.konyha",
+         "name": "Konyha"
+        },
+        {
+         "type": "custom:mini-graph-card",
+         "entities": [
+          "sensor.nappali_homerseklet"
+         ]
+        },
+        {
+         "type": "custom:layout-card",
+         "layout_type": "custom:grid-layout",
+         "cards": [
+          {
+           "type": "tile",
+           "entity": "light.konyha"
+          },
+          {
+           "type": "tile",
+           "entity": "switch.kavefozo"
+          }
+         ]
+        },
+        {
+         "type": "area",
+         "area": "nappali"
+        },
+        {
+         "type": "calendar",
+         "entities": [
+          "calendar.csalad"
+         ],
+         "initial_view": "listWeek"
+        },
+        {
+         "type": "clock",
+         "clock_size": "medium"
+        },
+        {
+         "type": "humidifier",
+         "entity": "humidifier.haloszoba"
+        },
+        {
+         "type": "iframe",
+         "url": "https://example.com",
+         "aspect_ratio": "50%"
+        },
+        {
+         "type": "logbook",
+         "entities": [
+          "lock.bejarat",
+          "binary_sensor.bejarati_ajto"
+         ],
+         "hours_to_show": 24
+        },
+        {
+         "type": "picture",
+         "image": "/local/demo.jpg"
+        },
+        {
+         "type": "picture-elements",
+         "image": "/local/alaprajz.png",
+         "title": "Alaprajz",
+         "elements": [
+          {
+           "type": "state-icon",
+           "entity": "light.nappali",
+           "style": {
+            "top": "30%",
+            "left": "28%"
+           }
+          },
+          {
+           "type": "state-label",
+           "entity": "sensor.nappali_homerseklet",
+           "style": {
+            "top": "45%",
+            "left": "28%"
+           }
+          },
+          {
+           "type": "state-icon",
+           "entity": "light.konyha",
+           "style": {
+            "top": "22%",
+            "left": "64%"
+           }
+          },
+          {
+           "type": "state-icon",
+           "entity": "light.haloszoba",
+           "style": {
+            "top": "65%",
+            "left": "74%"
+           }
+          },
+          {
+           "type": "state-label",
+           "entity": "sensor.haloszoba_homerseklet",
+           "style": {
+            "top": "78%",
+            "left": "74%"
+           }
+          },
+          {
+           "type": "state-badge",
+           "entity": "sensor.nappali_paratartalom",
+           "style": {
+            "top": "30%",
+            "left": "45%"
+           }
+          },
+          {
+           "type": "state-icon",
+           "entity": "binary_sensor.bejarati_ajto",
+           "style": {
+            "top": "88%",
+            "left": "12%"
+           }
+          },
+          {
+           "type": "state-icon",
+           "entity": "binary_sensor.eloszoba_mozgas",
+           "style": {
+            "top": "75%",
+            "left": "35%"
+           }
+          }
+         ]
+        },
+        {
+         "type": "plant-status",
+         "entity": "plant.monstera"
+        },
+        {
+         "type": "statistic",
+         "entity": "sensor.napi_energia",
+         "period": {
+          "calendar": {
+           "period": "month"
+          }
+         },
+         "stat_type": "change"
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "cards": [
+        {
+         "type": "heading",
+         "heading": "Energia",
+         "icon": "mdi:lightning-bolt"
+        },
+        {
+         "type": "energy-date-selection"
+        },
+        {
+         "type": "energy-usage-graph"
+        },
+        {
+         "type": "energy-solar-graph"
+        },
+        {
+         "type": "energy-gas-graph"
+        },
+        {
+         "type": "energy-water-graph"
+        },
+        {
+         "type": "energy-sources-table"
+        },
+        {
+         "type": "energy-solar-consumed-gauge"
+        },
+        {
+         "type": "energy-self-sufficiency-gauge"
+        },
+        {
+         "type": "energy-carbon-consumed-gauge"
+        },
+        {
+         "type": "energy-devices-graph"
+        },
+        {
+         "type": "energy-devices-detail-graph"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Masonry",
+     "path": "masonry",
+     "icon": "mdi:view-dashboard",
+     "cards": [
+      {
+       "type": "entities",
+       "title": "Nappali",
+       "entities": [
+        "light.nappali",
+        "cover.nappali_redony",
+        "sensor.nappali_homerseklet",
+        "automation.esti_vilagitas"
+       ]
+      },
+      {
+       "type": "vertical-stack",
+       "cards": [
+        {
+         "type": "tile",
+         "entity": "climate.nappali"
+        },
+        {
+         "type": "tile",
+         "entity": "lock.bejarat"
+        }
+       ]
+      },
+      {
+       "type": "grid",
+       "columns": 2,
+       "square": false,
+       "cards": [
+        {
+         "type": "tile",
+         "entity": "light.konyha"
+        },
+        {
+         "type": "tile",
+         "entity": "switch.kavefozo"
+        },
+        {
+         "type": "tile",
+         "entity": "sensor.zar_akku"
+        },
+        {
+         "type": "tile",
+         "entity": "person.anna"
+        }
+       ]
+      },
+      {
+       "type": "glance",
+       "title": "Szenzorok",
+       "entities": [
+        "sensor.kinti_homerseklet",
+        "sensor.nappali_paratartalom",
+        "binary_sensor.halo_ablak"
+       ]
+      },
+      {
+       "type": "entity",
+       "entity": "sensor.haz_fogyasztas"
+      },
+      {
+       "type": "markdown",
+       "content": "## Masonry nézet\nRégi, oszlopos elrendezés – ugyanazok a kártyák, rács nélkül."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "states": {
+  "light.nappali": {
+   "s": "on",
+   "a": {
+    "friendly_name": "Nappali lámpa",
+    "brightness": 180,
+    "color_mode": "hs",
+    "rgb_color": [
+     255,
+     180,
+     90
+    ],
+    "supported_color_modes": [
+     "hs",
+     "color_temp"
+    ]
+   },
+   "lc": 1796599700,
+   "lu": 1796599700
+  },
+  "light.konyha": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Konyha lámpa",
+    "supported_color_modes": [
+     "brightness"
+    ]
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "light.haloszoba": {
+   "s": "on",
+   "a": {
+    "friendly_name": "Hálószoba lámpa",
+    "brightness": 90,
+    "color_mode": "color_temp",
+    "color_temp_kelvin": 2700,
+    "supported_color_modes": [
+     "color_temp"
+    ]
+   },
+   "lc": 1796599100,
+   "lu": 1796599100
+  },
+  "light.terasz": {
+   "s": "unavailable",
+   "a": {
+    "friendly_name": "Terasz fényfüzér",
+    "restored": true
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "switch.kavefozo": {
+   "s": "on",
+   "a": {
+    "friendly_name": "Kávéfőző"
+   },
+   "lc": 1796599400,
+   "lu": 1796599400
+  },
+  "fan.furdoszoba": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Fürdőszoba ventilátor"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "climate.nappali": {
+   "s": "heat",
+   "a": {
+    "friendly_name": "Nappali termosztát",
+    "current_temperature": 21.3,
+    "temperature": 22,
+    "min_temp": 5,
+    "max_temp": 30,
+    "target_temp_step": 0.5,
+    "hvac_modes": [
+     "off",
+     "heat",
+     "auto"
+    ],
+    "preset_mode": "none",
+    "preset_modes": [
+     "none",
+     "eco",
+     "away"
+    ],
+    "supported_features": 401,
+    "hvac_action": "heating"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "climate.haloszoba": {
+   "s": "heat",
+   "a": {
+    "friendly_name": "Hálószoba termosztát",
+    "current_temperature": 20.1,
+    "temperature": 19.5,
+    "min_temp": 5,
+    "max_temp": 30,
+    "target_temp_step": 0.5,
+    "hvac_modes": [
+     "off",
+     "heat",
+     "auto"
+    ],
+    "preset_mode": "none",
+    "preset_modes": [
+     "none",
+     "eco",
+     "away"
+    ],
+    "supported_features": 401,
+    "hvac_action": "idle"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "climate.furdoszoba": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Fürdőszoba padlófűtés",
+    "current_temperature": 23.4,
+    "temperature": 24,
+    "min_temp": 5,
+    "max_temp": 30,
+    "target_temp_step": 0.5,
+    "hvac_modes": [
+     "off",
+     "heat",
+     "auto"
+    ],
+    "preset_mode": "none",
+    "preset_modes": [
+     "none",
+     "eco",
+     "away"
+    ],
+    "supported_features": 401
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "cover.nappali_redony": {
+   "s": "open",
+   "a": {
+    "friendly_name": "Nappali redőny",
+    "device_class": "shutter",
+    "current_position": 60,
+    "supported_features": 15
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "lock.bejarat": {
+   "s": "locked",
+   "a": {
+    "friendly_name": "Bejárati ajtó",
+    "supported_features": 1
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "alarm_control_panel.otthon": {
+   "s": "disarmed",
+   "a": {
+    "friendly_name": "Riasztó",
+    "code_arm_required": false,
+    "supported_features": 63
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "binary_sensor.bejarati_ajto": {
+   "s": "on",
+   "a": {
+    "friendly_name": "Bejárati ajtó nyitva",
+    "device_class": "door"
+   },
+   "lc": 1796599880,
+   "lu": 1796599880
+  },
+  "binary_sensor.eloszoba_mozgas": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Előszoba mozgás",
+    "device_class": "motion"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "binary_sensor.halo_ablak": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Hálószoba ablak",
+    "device_class": "window"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "binary_sensor.mosokonyha_viz": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Mosókonyha vízszivárgás",
+    "device_class": "moisture"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "camera.bejarat": {
+   "s": "idle",
+   "a": {
+    "friendly_name": "Bejárat kamera",
+    "entity_picture": "/api/camera_proxy/camera.bejarat"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "media_player.nappali": {
+   "s": "playing",
+   "a": {
+    "friendly_name": "Nappali hangszóró",
+    "volume_level": 0.35,
+    "is_volume_muted": false,
+    "media_title": "Weightless",
+    "media_artist": "Marconi Union",
+    "supported_features": 152511
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "media_player.konyha": {
+   "s": "paused",
+   "a": {
+    "friendly_name": "Konyha hangszóró",
+    "volume_level": 0.35,
+    "is_volume_muted": false,
+    "media_title": "Clair de Lune",
+    "media_artist": "Claude Debussy",
+    "supported_features": 152511
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "scene.mozi": {
+   "s": "2026-12-05T18:00:00+00:00",
+   "a": {
+    "friendly_name": "Mozi mód"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "script.jo_ejszakat": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Jó éjszakát"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.nappali_homerseklet": {
+   "s": "21.46",
+   "a": {
+    "friendly_name": "Nappali hőmérséklet",
+    "unit_of_measurement": "°C",
+    "device_class": "temperature",
+    "state_class": "measurement"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.haloszoba_homerseklet": {
+   "s": "20.08",
+   "a": {
+    "friendly_name": "Hálószoba hőmérséklet",
+    "unit_of_measurement": "°C",
+    "device_class": "temperature",
+    "state_class": "measurement"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.kinti_homerseklet": {
+   "s": "6.7",
+   "a": {
+    "friendly_name": "Kinti hőmérséklet",
+    "unit_of_measurement": "°C",
+    "device_class": "temperature",
+    "state_class": "measurement"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.nappali_paratartalom": {
+   "s": "48.27",
+   "a": {
+    "friendly_name": "Nappali páratartalom",
+    "unit_of_measurement": "%",
+    "device_class": "humidity",
+    "state_class": "measurement"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.haz_fogyasztas": {
+   "s": "1234.5678",
+   "a": {
+    "friendly_name": "Ház fogyasztás",
+    "unit_of_measurement": "W",
+    "device_class": "power",
+    "state_class": "measurement"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.napelem_teljesitmeny": {
+   "s": "2310",
+   "a": {
+    "friendly_name": "Napelem teljesítmény",
+    "unit_of_measurement": "W",
+    "device_class": "power",
+    "state_class": "measurement"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.napi_energia": {
+   "s": "12.4",
+   "a": {
+    "friendly_name": "Napi energia",
+    "unit_of_measurement": "kWh",
+    "device_class": "energy",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.zar_akku": {
+   "s": "23",
+   "a": {
+    "friendly_name": "Ajtózár akku",
+    "unit_of_measurement": "%",
+    "device_class": "battery"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "person.anna": {
+   "s": "home",
+   "a": {
+    "friendly_name": "Anna",
+    "user_id": "u-1",
+    "entity_picture": "/api/image/anna"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "person.bence": {
+   "s": "not_home",
+   "a": {
+    "friendly_name": "Bence",
+    "user_id": "u-2",
+    "latitude": 47.4979,
+    "longitude": 19.0402
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "zone.home": {
+   "s": "0",
+   "a": {
+    "friendly_name": "Otthon",
+    "latitude": 47.52,
+    "longitude": 19.08,
+    "radius": 300
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "weather.otthon": {
+   "s": "partlycloudy",
+   "a": {
+    "friendly_name": "Otthon",
+    "temperature": 6.7,
+    "humidity": 81,
+    "temperature_unit": "°C",
+    "wind_speed": 12.2,
+    "wind_speed_unit": "km/h"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "todo.bevasarlas": {
+   "s": "3",
+   "a": {
+    "friendly_name": "Bevásárlólista"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "input_boolean.vendeg_mod": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Vendég mód"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "humidifier.haloszoba": {
+   "s": "on",
+   "a": {
+    "friendly_name": "Hálószoba párásító",
+    "humidity": 50,
+    "current_humidity": 44,
+    "min_humidity": 30,
+    "max_humidity": 70,
+    "mode": "normal",
+    "available_modes": [
+     "normal",
+     "eco"
+    ]
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "calendar.csalad": {
+   "s": "off",
+   "a": {
+    "friendly_name": "Család",
+    "message": "Szemétszállítás",
+    "start_time": "2026-12-08 07:00:00",
+    "end_time": "2026-12-08 08:00:00",
+    "all_day": false
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "plant.monstera": {
+   "s": "ok",
+   "a": {
+    "friendly_name": "Monstera",
+    "moisture": 42,
+    "temperature": 21.5,
+    "conductivity": 640,
+    "brightness": 1800,
+    "battery": 88
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.mock_grid_import": {
+   "s": "1520.4",
+   "a": {
+    "friendly_name": "Hálózatból",
+    "unit_of_measurement": "kWh",
+    "device_class": "energy",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.mock_grid_export": {
+   "s": "610.2",
+   "a": {
+    "friendly_name": "Hálózatba",
+    "unit_of_measurement": "kWh",
+    "device_class": "energy",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.mock_solar": {
+   "s": "2210.8",
+   "a": {
+    "friendly_name": "Napelem",
+    "unit_of_measurement": "kWh",
+    "device_class": "energy",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.mock_gas": {
+   "s": "812.3",
+   "a": {
+    "friendly_name": "Gáz",
+    "unit_of_measurement": "m³",
+    "device_class": "gas",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.mock_water": {
+   "s": "94310",
+   "a": {
+    "friendly_name": "Víz",
+    "unit_of_measurement": "L",
+    "device_class": "water",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.mock_device_washer": {
+   "s": "120.5",
+   "a": {
+    "friendly_name": "Mosógép",
+    "unit_of_measurement": "kWh",
+    "device_class": "energy",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.mock_device_fridge": {
+   "s": "310.1",
+   "a": {
+    "friendly_name": "Hűtő",
+    "unit_of_measurement": "kWh",
+    "device_class": "energy",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "sensor.mock_device_tv": {
+   "s": "88.7",
+   "a": {
+    "friendly_name": "TV",
+    "unit_of_measurement": "kWh",
+    "device_class": "energy",
+    "state_class": "total_increasing"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "select.futesi_mod": {
+   "s": "Komfort",
+   "a": {
+    "friendly_name": "Fűtési mód",
+    "options": [
+     "Komfort",
+     "Eco",
+     "Távol"
+    ]
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  },
+  "automation.esti_vilagitas": {
+   "s": "on",
+   "a": {
+    "friendly_name": "Esti világítás",
+    "last_triggered": "2026-12-05T16:00:00+00:00"
+   },
+   "lc": 1796596400,
+   "lu": 1796596400
+  }
+ },
+ "templates": {
+  "{{ states.light | selectattr('state', 'eq', 'on') | map(attribute='entity_id') | list }}": [
+   "light.nappali",
+   "light.haloszoba"
+  ],
+  "{{ states('sensor.kinti_homerseklet') | round(0) | int }} °C kint · {{ states.light | selectattr('state', 'eq', 'on') | list | count }} lámpa ég": "7 °C kint · 2 lámpa ég",
+  "Nappali {{ states('sensor.nappali_homerseklet') | round(1) }} °C": "Nappali 21.5 °C",
+  "Pára {{ states('sensor.nappali_paratartalom') | round(0) | int }} %": "Pára 48 %"
+ },
+ "history": {},
+ "registry": [
+  {
+   "ei": "alarm_control_panel.otthon"
+  },
+  {
+   "ei": "automation.esti_vilagitas"
+  },
+  {
+   "ei": "binary_sensor.bejarati_ajto"
+  },
+  {
+   "ei": "binary_sensor.eloszoba_mozgas"
+  },
+  {
+   "ei": "binary_sensor.halo_ablak"
+  },
+  {
+   "ei": "binary_sensor.mosokonyha_viz"
+  },
+  {
+   "ei": "calendar.csalad"
+  },
+  {
+   "ei": "camera.bejarat"
+  },
+  {
+   "ei": "climate.furdoszoba"
+  },
+  {
+   "ei": "climate.haloszoba"
+  },
+  {
+   "ei": "climate.nappali",
+   "ai": "nappali"
+  },
+  {
+   "ei": "cover.nappali_redony",
+   "ai": "nappali"
+  },
+  {
+   "ei": "fan.furdoszoba"
+  },
+  {
+   "ei": "humidifier.haloszoba"
+  },
+  {
+   "ei": "input_boolean.vendeg_mod"
+  },
+  {
+   "ei": "light.haloszoba"
+  },
+  {
+   "ei": "light.konyha"
+  },
+  {
+   "ei": "light.nappali",
+   "ai": "nappali"
+  },
+  {
+   "ei": "light.terasz"
+  },
+  {
+   "ei": "lock.bejarat"
+  },
+  {
+   "ei": "media_player.konyha"
+  },
+  {
+   "ei": "media_player.nappali",
+   "ai": "nappali"
+  },
+  {
+   "ei": "person.anna"
+  },
+  {
+   "ei": "person.bence"
+  },
+  {
+   "ei": "plant.monstera"
+  },
+  {
+   "ei": "scene.mozi"
+  },
+  {
+   "ei": "script.jo_ejszakat"
+  },
+  {
+   "ei": "select.futesi_mod"
+  },
+  {
+   "ei": "sensor.haloszoba_homerseklet"
+  },
+  {
+   "ei": "sensor.haz_fogyasztas"
+  },
+  {
+   "ei": "sensor.kinti_homerseklet"
+  },
+  {
+   "ei": "sensor.mock_device_fridge"
+  },
+  {
+   "ei": "sensor.mock_device_tv"
+  },
+  {
+   "ei": "sensor.mock_device_washer"
+  },
+  {
+   "ei": "sensor.mock_gas"
+  },
+  {
+   "ei": "sensor.mock_grid_export"
+  },
+  {
+   "ei": "sensor.mock_grid_import"
+  },
+  {
+   "ei": "sensor.mock_solar"
+  },
+  {
+   "ei": "sensor.mock_water"
+  },
+  {
+   "ei": "sensor.napelem_teljesitmeny"
+  },
+  {
+   "ei": "sensor.napi_energia"
+  },
+  {
+   "ei": "sensor.nappali_homerseklet",
+   "ai": "nappali"
+  },
+  {
+   "ei": "sensor.nappali_paratartalom",
+   "ai": "nappali"
+  },
+  {
+   "ei": "sensor.zar_akku"
+  },
+  {
+   "ei": "switch.kavefozo"
+  },
+  {
+   "ei": "todo.bevasarlas"
+  },
+  {
+   "ei": "weather.otthon"
+  },
+  {
+   "ei": "zone.home"
+  }
+ ]
+}

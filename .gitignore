@@ -3,6 +3,6 @@ build/
 DerivedData/
 *.xcuserstate
 build-device/
-fixtures/
-snapshots/
+snapshots/*/current/
+snapshots/*/diff/
 .DS_Store
