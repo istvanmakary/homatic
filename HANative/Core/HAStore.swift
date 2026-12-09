@@ -93,6 +93,8 @@ final class HAStore {
     var musicEntryID: String?
     var musicPlayers: [String] = []
     var musicFavouriteButton: [String: String] = [:]
+    /// The native Music screen is offered: MA is loaded and has players.
+    var hasMusic: Bool { musicEntryID != nil && !musicPlayers.isEmpty }
     @ObservationIgnored private(set) var music: MusicModel!
     /// Action sources (see `Actions.sourceKey`) whose call has been running for over 300 ms: their card shows a spinner.
     var slow: Set<String> = []
@@ -261,7 +263,7 @@ final class HAStore {
         // Music Assistant → native "Music" screen, under the MA panel's slug so the sidebar order places it.
         let entries = try? await connection.command(["type": "config_entries/get", "domain": "music_assistant"])
         musicEntryID = entries?.array?.first(where: { $0["state"]?.string == "loaded" })?["entry_id"]?.string
-        if musicEntryID != nil, !musicPlayers.isEmpty {
+        if hasMusic {
             let panels = try? await connection.command(["type": "get_panels"])
             let slug = panels?.object?.keys.sorted().first { $0.hasSuffix("music_assistant") } ?? "music-assistant"
             list.append(DashboardInfo(urlPath: slug, title: String(localized: "Music"), icon: "mdi:music", kind: .music))

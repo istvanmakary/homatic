@@ -20,11 +20,33 @@ final class PushManager {
     private var tokenWaiter: CheckedContinuation<Data, Error>?
     private let log = Logger(subsystem: "com.istvanmakary.homatic", category: "push")
 
+    private init() {
+        // Back from iOS Settings: the switch there may have changed.
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await PushManager.shared.refreshPermission() }
+        }
+    }
+
+    /// Registered in HA *and* allowed by iOS. The registration lives in the Keychain, which survives deleting the
+    /// app – after a reinstall it is there while iOS hasn't been asked yet, and nothing would be shown.
+    var isOn: Bool { Self.isOn(registered: registration != nil, permission: permission) }
+
+    nonisolated static func isOn(registered: Bool, permission: UNAuthorizationStatus) -> Bool {
+        registered && [.authorized, .provisional, .ephemeral].contains(permission)
+    }
+
     func refreshPermission() async {
         permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
-    /// Permission → APNs token → registration in HA, named after the HA user (`userName`).
+    /// Launch: a fresh APNs token (it can change) – only when notifications are actually on.
+    func launch() async {
+        await refreshPermission()
+        if isOn { UIApplication.shared.registerForRemoteNotifications() }
+    }
+
+    /// Permission → APNs token → registration in HA, named after the HA user (`userName`). A registration kept from
+    /// before a reinstall is reused (new token only), so the `notify` service automations call stays the same.
     func enable(userName: String) async {
         error = nil
         busy = true; defer { busy = false }
@@ -36,6 +58,18 @@ final class PushManager {
                 return
             }
             let token = PushRegistration.token(try await deviceToken())
+            if var r = registration {
+                do {
+                    try await updateRegistration(r.webhookID, token: token)
+                    r.pushToken = token
+                    r.save()
+                    registration = r
+                    return
+                } catch HAQuickClient.Failure.http(410, _) {
+                    PushRegistration.clear() // deleted in HA meanwhile: register anew (keeping the new token)
+                    registration = nil
+                }
+            }
             let r = try await register(token, name: PushRegistration.deviceName(user: userName, model: UIDevice.current.model))
             r.save()
             registration = r
@@ -148,8 +182,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        // A fresh token each launch (it can change); only once the user turned notifications on.
-        if PushRegistration.load() != nil { application.registerForRemoteNotifications() }
+        Task { @MainActor in await PushManager.shared.launch() }
         return true
     }
 

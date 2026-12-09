@@ -46,8 +46,8 @@ import Testing
         #expect(folder.canExpand && !folder.canPlay && folder.path == "tidal://recommendations/mixes")
         let album = MAItem(ma: ["uri": "spotify://album/1", "media_type": "album", "name": "L", "artists": [["name": "Előadó"]]], image: noImage)!
         #expect(album.subtitle == "Előadó" && album.canExpand)
-        let playlist = MAItem(ma: ["uri": "spotify://playlist/1", "media_type": "playlist", "name": "P", "owner": "Isti"], image: noImage)!
-        #expect(playlist.subtitle == "Isti")
+        let playlist = MAItem(ma: ["uri": "spotify://playlist/1", "media_type": "playlist", "name": "P", "owner": "Bence"], image: noImage)!
+        #expect(playlist.subtitle == "Bence")
     }
 
     @Test func fromBrowse() {
@@ -254,40 +254,40 @@ import Testing
 
     @Test func libraryItemPlaysFromAShownSource() async {
         let (s, mock) = await store(["media_player.a": player("A")], ma: MockBackend.MusicAssistantMock(
-            providers: [["type": "music", "instance_id": "spotify--isti", "domain": "spotify", "name": "Isti Spotify"],
-                        ["type": "music", "instance_id": "spotify--lilla", "domain": "spotify", "name": "Lilla Spotify"]]))
+            providers: [["type": "music", "instance_id": "spotify--bence", "domain": "spotify", "name": "Bence Spotify"],
+                        ["type": "music", "instance_id": "spotify--anna", "domain": "spotify", "name": "Anna Spotify"]]))
         await s.music.refreshPlayers()
-        s.music.preset(selected: "", hidden: ["spotify--isti"])
+        s.music.preset(selected: "", hidden: ["spotify--bence"])
         var item = MAItem(uri: "library://album/5", type: "album", name: "A", subtitle: nil, imageURL: nil)
-        item.mappings = [("spotify--isti", "i1"), ("spotify--lilla", "l1")]
+        item.mappings = [("spotify--bence", "i1"), ("spotify--anna", "l1")]
         s.music.play(item)
         #expect(await waitUntil { !mock.calls.isEmpty })
-        #expect(mock.calls.first?.contains("media_id=spotify--lilla://album/l1") == true)
+        #expect(mock.calls.first?.contains("media_id=spotify--anna://album/l1") == true)
     }
 
     @Test func sources() async {
         let (s, _) = await store([:], ma: MockBackend.MusicAssistantMock(
-            providers: [["type": "music", "instance_id": "spotify--isti", "domain": "spotify", "name": "Isti Spotify"],
-                        ["type": "music", "instance_id": "spotify--lilla", "domain": "spotify", "name": ""],
+            providers: [["type": "music", "instance_id": "spotify--bence", "domain": "spotify", "name": "Bence Spotify"],
+                        ["type": "music", "instance_id": "spotify--anna", "domain": "spotify", "name": ""],
                         ["type": "music", "instance_id": "tidal--x", "domain": "tidal", "name": "Tidal"],
                         ["type": "player", "instance_id": "sonos--1", "domain": "sonos", "name": "Sonos"]]))
         await s.music.refreshPlayers()
         let m = s.music!
-        #expect(m.providers.map(\.id) == ["spotify--isti", "spotify--lilla", "tidal--x"])
-        #expect(m.providerName("spotify--isti") == "Isti Spotify")
-        #expect(m.providerName("spotify--lilla") == "Spotify") // no name in MA: the domain's
+        #expect(m.providers.map(\.id) == ["spotify--bence", "spotify--anna", "tidal--x"])
+        #expect(m.providerName("spotify--bence") == "Bence Spotify")
+        #expect(m.providerName("spotify--anna") == "Spotify") // no name in MA: the domain's
         #expect(m.providerName("deezer--q") == "Deezer")
         var lib = MAItem(uri: "library://track/1", type: "track", name: "", subtitle: nil, imageURL: nil)
-        lib.mappings = [("spotify--isti", "1"), ("tidal--x", "2"), ("spotify--isti", "3")]
-        #expect(m.sourceLabel(lib) == "\(String(localized: "Library")) · Isti Spotify · Tidal")
+        lib.mappings = [("spotify--bence", "1"), ("tidal--x", "2"), ("spotify--bence", "3")]
+        #expect(m.sourceLabel(lib) == "\(String(localized: "Library")) · Bence Spotify · Tidal")
         #expect(m.sourceLabel(MAItem(uri: "tidal--x://track/1", type: "track", name: "", subtitle: nil, imageURL: nil)) == "Tidal")
         #expect(m.sourceLabel(MAItem(uri: "plain", type: "track", name: "", subtitle: nil, imageURL: nil)) == nil)
 
-        #expect(m.isShown(provider: "spotify--isti"))
-        m.preset(selected: "", hidden: ["spotify--isti"])
-        #expect(!m.isShown(provider: "spotify--isti"))
+        #expect(m.isShown(provider: "spotify--bence"))
+        m.preset(selected: "", hidden: ["spotify--bence"])
+        #expect(!m.isShown(provider: "spotify--bence"))
         #expect(m.isShown(provider: "spotify")) // another instance of the domain is on
-        m.preset(selected: "", hidden: ["spotify--isti", "spotify--lilla"])
+        m.preset(selected: "", hidden: ["spotify--bence", "spotify--anna"])
         #expect(!m.isShown(provider: "spotify"))
         #expect(m.isShown(provider: "unknown_domain"))
         withExtendedLifetime(s) {}

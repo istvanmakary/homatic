@@ -6,21 +6,15 @@ import SwiftUI
 struct LoadingView: View {
     var text = String(localized: "Loading…")
     var animates = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
 
-    /// Seconds for one full pass of the gradient.
-    private static let period: TimeInterval = 2.4
     private static let delay: Duration = .milliseconds(300)
 
     var body: some View {
         VStack(spacing: 18) {
-            TimelineView(.animation(paused: !moving)) { t in
-                let phase = moving ? t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period : 0
-                mark(Self.gradient(phase))
-            }
-            .frame(width: 112, height: 96)
-            .accessibilityHidden(true)
+            FlowingHouseMark(animates: animates)
+                .frame(width: 112, height: 96)
+                .accessibilityHidden(true)
             Text(text)
                 .font(Typo.header)
                 .foregroundStyle(.secondary)
@@ -33,16 +27,31 @@ struct LoadingView: View {
             withAnimation(.easeIn(duration: 0.25)) { shown = true }
         }
     }
+}
+
+/// The icon's house with the cyan → violet gradient flowing through it, and its glow. Stands still with Reduce Motion
+/// or `animates: false` (screenshots).
+struct FlowingHouseMark: View {
+    var animates = true
+    var glow: CGFloat = 10
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Seconds for one full pass of the gradient.
+    private static let period: TimeInterval = 2.4
+
+    var body: some View {
+        TimelineView(.animation(paused: !moving)) { t in
+            let phase = moving ? t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period : 0
+            let g = Self.gradient(phase)
+            HouseMark().fill(g)
+                .background(HouseMark().fill(g).blur(radius: glow).opacity(0.7)) // the icon's glow
+        }
+    }
 
     private var moving: Bool { animates && !reduceMotion }
 
-    private func mark(_ g: LinearGradient) -> some View {
-        HouseMark().fill(g)
-            .background(HouseMark().fill(g).blur(radius: 10).opacity(0.7)) // the icon's glow
-    }
-
     /// Two cyan → blue → violet cycles over 4 view lengths, slid by 2 per period: seamless loop.
-    private static func gradient(_ phase: Double) -> LinearGradient {
+    static func gradient(_ phase: Double) -> LinearGradient {
         let x0 = -2 * phase
         return LinearGradient(colors: [Theme.cyan, Theme.accent, Theme.violet, Theme.accent,
                                        Theme.cyan, Theme.accent, Theme.violet, Theme.accent, Theme.cyan],

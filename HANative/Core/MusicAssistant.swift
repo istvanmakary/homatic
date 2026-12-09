@@ -217,7 +217,7 @@ struct MAQueue {
 
 enum MAEnqueue: String { case play, replace, next, add }
 
-/// A music provider instance in MA ("Isti Spotify" = `spotify--bRM5YFgN`).
+/// A music provider instance in MA ("Bence Spotify" = `spotify--a1B2c3D4`).
 struct MAProvider: Identifiable, Hashable {
     let id: String
     let domain: String
@@ -431,13 +431,13 @@ final class MusicModel {
 
     // MARK: - Sources
 
-    /// "Isti Spotify" (MA's instance name), else the domain's name.
+    /// "Bence Spotify" (MA's instance name), else the domain's name.
     func providerName(_ instance: String) -> String {
         providers.first { $0.id == instance }?.name
             ?? MAItem.providerName(String(instance.split(separator: "-").first ?? Substring(instance)))
     }
 
-    /// Where an item comes from: "Isti Tidal", "Library · Lilla Spotify"…
+    /// Where an item comes from: "Bence Tidal", "Library · Anna Spotify"…
     func sourceLabel(_ item: MAItem) -> String? {
         guard let provider = item.ref?.provider else { return nil }
         let ids = provider == "library" ? item.mappings.map(\.0) : [provider]
@@ -464,7 +464,7 @@ final class MusicModel {
         return providers.filter { !hiddenSources.contains($0.id) }.map(\.id)
     }
 
-    /// A library item that's in a hidden and a shown provider plays from the shown one ("Lilla Spotify", not "Isti Spotify").
+    /// A library item that's in a hidden and a shown provider plays from the shown one ("Anna Spotify", not "Bence Spotify").
     private func playURI(_ item: MAItem) -> String {
         guard !hiddenSources.isEmpty, item.ref?.provider == "library", let t = item.mediaType,
               item.mappings.contains(where: { !isShown(provider: $0.0) }),

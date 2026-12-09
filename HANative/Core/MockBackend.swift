@@ -215,7 +215,9 @@ final class MockBackend {
         case "lovelace/dashboards/list": return .array(dashboardList)
         case "frontend/get_user_data": return ["value": sidebar ?? .null]
         case "config/entity_registry/list_for_display": return ["entities": .array(registry)]
-        case "config_entries/get": return []
+        case "config_entries/get":
+            // A loaded MA entry when the MA mock is on (the Music screen / onboarding step need it).
+            return musicAssistant == nil ? [] : [["entry_id": "mock_music_assistant", "domain": "music_assistant", "state": "loaded"]]
         case "history/history_during_period": return historyResponse(msg)
         case "recorder/statistics_during_period": return statisticsResponse(msg)
         case "logbook/get_events": return logbookResponse(msg)

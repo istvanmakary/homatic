@@ -221,10 +221,22 @@ struct StoryCanvas: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .environment(\.screenWidth, width)
                 .environment(\.colorScheme, scheme)
+        } else if case .onboarding(let onboarding) = story.kind {
+            OnboardingStoryScreen(story: onboarding)
+                .frame(width: width, height: onboarding.height)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .environment(\.screenWidth, width)
+                .environment(\.colorScheme, scheme)
         } else if case .widget(let widget) = story.kind {
             WidgetStoryCanvas(story: widget)
                 .frame(width: width, alignment: .topLeading)
                 .padding(.vertical, 8)
+                .background(AppBackground())
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .environment(\.colorScheme, scheme)
+        } else if case .connection(let kind) = story.kind {
+            ConnectionPill(kind: kind)
+                .frame(width: width, height: 64)
                 .background(AppBackground())
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .environment(\.colorScheme, scheme)
@@ -244,7 +256,7 @@ struct StoryCanvas: View {
             switch story.kind {
             case .card: SectionView(section: ["cards": [story.config]])
             case .view: ViewRenderer(view: story.config, width: width)
-            case .music, .siri, .profile, .loading, .widget: EmptyView()
+            case .music, .siri, .profile, .loading, .widget, .onboarding, .connection: EmptyView()
             }
         }
         .padding(12)
@@ -285,12 +297,25 @@ private struct StoryHost: ViewModifier {
     }
 }
 
+/// Screenshots: a spinner keeps turning whatever the animation settings, so each shot would catch another frame.
+/// Indeterminate progress becomes a still symbol; bars (a known fraction) stay as they are.
+private struct StillProgressStyle: ProgressViewStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        if let f = configuration.fractionCompleted {
+            ProgressView(value: f).progressViewStyle(.automatic)
+        } else {
+            Image(systemName: "progress.indicator").foregroundStyle(.secondary)
+        }
+    }
+}
+
 extension View {
     func storyHost(store: HAStore, config: JSON) -> some View { modifier(StoryHost(store: store, config: config)) }
 }
 
 /// Screenshot mode: one story variant in the window's scheme (`HA_SCHEME`), nothing else on screen.
-/// Prints `STORY_READY pages=<n>` once settled; `HA_STORY_PAGE=k` first scrolls down k screens.
+/// Prints `STORY_READY pages=<n> crop=<top>,<bottom>` once settled (the safe-area insets in pixels: the runner cuts the
+/// status bar / Dynamic Island and the home indicator off); `HA_STORY_PAGE=k` first scrolls down k screens.
 struct StoryShotView: View {
     let shotID: String
     private let found: (Story, Story.Variant)?
@@ -324,6 +349,7 @@ struct StoryShotView: View {
             .background(scheme == .dark ? Color.black : Color.white)
             .storyHost(store: store, config: story.config)
             .transaction { $0.disablesAnimations = true }
+            .progressViewStyle(StillProgressStyle())
             .task {
                 UIView.setAnimationsEnabled(false)
                 store.start()
@@ -334,7 +360,9 @@ struct StoryShotView: View {
                     try? await Task.sleep(nanoseconds: 500_000_000)
                 }
                 let pages = geometry.height > 0 ? max(1, Int(ceil(geometry.width / geometry.height - 0.02))) : 1
-                GalleryLaunch.emit("STORY_READY pages=\(pages)")
+                let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+                let insets = window?.safeAreaInsets ?? .zero, scale = window?.screen.scale ?? 1
+                GalleryLaunch.emit("STORY_READY pages=\(pages) crop=\(Int(insets.top * scale)),\(Int(insets.bottom * scale))")
             }
         } else {
             Text("Nincs ilyen story: \(shotID)")

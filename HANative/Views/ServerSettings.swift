@@ -43,6 +43,19 @@ struct ServerSettingsView: View {
                 Text("On other Wi-Fi networks and on cellular the remote address is used. iOS only reveals the Wi-Fi name with location access.")
             }
             if let error { Section { Text(error).foregroundStyle(.red) } }
+            if !store.connection.log.isEmpty {
+                Section("Connection log") {
+                    ForEach(store.connection.log.reversed()) { e in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(e.date, format: .dateTime.hour().minute().second())
+                                .foregroundStyle(.secondary)
+                            Text(e.text)
+                        }
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                    }
+                }
+            }
         }
         .scrollContentBackground(.hidden)
         .background(AppBackground())

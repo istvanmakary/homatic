@@ -40,6 +40,27 @@ extension View {
     }
 }
 
+/// Card types with a native implementation – exactly the cases of `CardView.content`; update the two together.
+enum CardSupport {
+    static let nativeTypes: Set<String> = [
+        "tile", "custom:mushroom-light-card", "custom:mushroom-climate-card", "custom:mushroom-entity-card",
+        "custom:mushroom-fan-card", "custom:mushroom-cover-card", "custom:mushroom-lock-card",
+        "custom:mushroom-media-player-card", "custom:mushroom-person-card", "custom:mushroom-select-card",
+        "custom:mushroom-number-card", "custom:mushroom-alarm-control-panel-card", "custom:mushroom-update-card",
+        "entity", "sensor", "button", "heading", "custom:mushroom-title-card", "markdown", "entities", "glance", "gauge",
+        "history-graph", "custom:apexcharts-card", "energy-grid-neutrality-gauge", "statistics-graph", "conditional",
+        "vertical-stack", "masonry", "horizontal-stack", "grid", "picture-entity", "picture-glance", "weather-forecast",
+        "custom:mushroom-template-card", "custom:mushroom-legacy-template-card", "custom:mushroom-chips-card",
+        "custom:auto-entities", "custom:mini-media-player", "media-control", "custom:bubble-card", "entity-filter", "light",
+        "thermostat", "humidifier", "alarm-panel", "map", "todo-list", "shopping-list", "calendar", "clock", "iframe",
+        "logbook", "picture", "picture-elements", "plant-status", "statistic", "area", "energy-date-selection",
+        "energy-usage-graph", "energy-solar-graph", "energy-gas-graph", "energy-water-graph", "energy-devices-detail-graph",
+        "energy-devices-graph", "energy-sources-table", "energy-distribution", "energy-solar-consumed-gauge",
+        "energy-self-sufficiency-gauge", "energy-carbon-consumed-gauge", "custom:button-card", "custom:mini-graph-card",
+        "custom:layout-card",
+    ]
+}
+
 /// Dispatches a Lovelace card config to its native implementation.
 struct CardView: View {
     let config: JSON
@@ -52,6 +73,7 @@ struct CardView: View {
         }
     }
 
+    /// Every case here is listed in `CardSupport.nativeTypes` (the dashboard compatibility count).
     @ViewBuilder private var content: some View {
         let type = config["type"]?.string ?? ""
         switch type {

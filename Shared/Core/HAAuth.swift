@@ -29,7 +29,8 @@ final class HAAuth {
 
     private(set) var auth: Credentials.Auth
     private var access: Token?
-    private var refreshing: Task<Token, Error>?
+    /// The refresh in flight and the address it went to.
+    private var refreshing: (base: URL, task: Task<Token, Error>)?
 
     #if DEBUG
     /// `HA_AUTH_EXPIRED=1`: the cached access token always counts as expired (every connect refreshes).
@@ -50,17 +51,18 @@ final class HAAuth {
     /// The server rejected the access token: the next call refreshes.
     func forgetAccessToken() { access = nil }
 
-    /// A usable access token: the cached one if valid for > `minValidity` s more, else one refresh (concurrent callers share it).
+    /// A usable access token: the cached one if valid for > `minValidity` s more, else one refresh (concurrent callers on the
+    /// same address share it; a caller on another route doesn't wait for one stuck on the old, e.g. a dead local address).
     func accessToken(base: URL, minValidity: TimeInterval = 60) async throws -> String {
         guard case .oauth(let refresh) = auth else {
             if case .longLived(let t) = auth { return t }
             throw Failure.revoked
         }
         if let access, access.expires.timeIntervalSinceNow > minValidity, !Self.expiredForDebug { return access.value }
-        if let refreshing { return try await refreshing.value.value }
+        if let refreshing, refreshing.base == base { return try await refreshing.task.value.value }
         let t = Task { try await Self.refresh(refresh, base: base) }
-        refreshing = t
-        defer { refreshing = nil }
+        refreshing = (base, t)
+        defer { if refreshing?.task == t { refreshing = nil } }
         let token = try await t.value
         access = token
         return token.value

@@ -1,0 +1,168 @@
+import AuthenticationServices
+import SwiftUI
+
+/// Local + remote address, then sign-in on HA's own page (OAuth, two-step code) – no password field in the app.
+/// A long-lived token still works, folded away. Once signed in, a card shows the store loading.
+struct OnboardingServerStep: View {
+    enum Status: Equatable {
+        case loading
+        case ready(entities: Int, dashboards: Int)
+        case failed(String)
+    }
+
+    let nav: OnboardingNav
+    /// nil until signed in.
+    let status: Status?
+    let onSignedIn: (Credentials) -> Void
+    @Environment(\.webAuthenticationSession) private var webAuth
+    @State private var local = "http://homeassistant.local:8123"
+    @State private var remote = ""
+    @State private var token = ""
+    @State private var showToken = false
+    @State private var signingIn = false
+    @State private var testing = false
+    @State private var error: String?
+
+    init(nav: OnboardingNav, status: Status?, error: String? = nil, onSignedIn: @escaping (Credentials) -> Void) {
+        self.nav = nav
+        self.status = status
+        self.onSignedIn = onSignedIn
+        _error = State(initialValue: error)
+    }
+
+    var body: some View {
+        OnboardingPage(nav: nav, primary: status == nil ? "Sign in" : "Continue", primaryBusy: signingIn,
+                       primaryDisabled: testing,
+                       action: { if status == nil { Task { await signIn() } } else { nav.next() } }) {
+            IconTile(symbol: "server.rack", size: 52, ring: true)
+            OnboardingTitle(title: "Connect your server",
+                            subtitle: "You sign in on your Home Assistant's own page; your password never reaches the app.")
+            if let status {
+                statusCard(status)
+            } else {
+                form
+            }
+        }
+    }
+
+    @ViewBuilder private var form: some View {
+        VStack(spacing: 0) {
+            field("house", "Local address", "On your home network",
+                  URLField(placeholder: "http://homeassistant.local:8123", text: $local))
+            Divider().padding(.vertical, 12)
+            field("globe", "Remote address (optional)", "Nabu Casa or your own domain, away from home",
+                  URLField(placeholder: "https://….ui.nabu.casa", text: $remote))
+        }
+        .onboardingCard()
+        if let error {
+            Label(error, systemImage: "exclamationmark.triangle.fill")
+                .font(Typo.caption)
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        DisclosureGroup("Use a token instead", isExpanded: $showToken) {
+            VStack(alignment: .leading, spacing: 10) {
+                SecureField("Long-lived access token", text: $token)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .padding(12)
+                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text("HA → Profile → Security → Long-lived access tokens. The token is stored in the Keychain, only on this device.")
+                    .font(Typo.caption).foregroundStyle(.secondary)
+                Button { Task { await test() } } label: {
+                    if testing { ProgressView() } else { Text("Connect") }
+                }
+                .buttonStyle(.bordered)
+                .disabled(token.isEmpty || testing || signingIn)
+            }
+            .padding(.top, 10)
+        }
+        .font(Typo.header)
+        .tint(.secondary)
+    }
+
+    private func field(_ symbol: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey,
+                       _ input: URLField) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            IconTile(symbol: symbol, size: 36)
+            VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(Typo.cardTitle)
+                    Text(detail).font(Typo.caption).foregroundStyle(.secondary)
+                }
+                input
+                    .font(.system(.body, design: .rounded))
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        }
+    }
+
+    @ViewBuilder private func statusCard(_ status: Status) -> some View {
+        HStack(spacing: 14) {
+            switch status {
+            case .loading:
+                ProgressView().frame(width: 38, height: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Signed in").font(Typo.cardTitle)
+                    Text("Loading your home…").font(Typo.caption).foregroundStyle(.secondary)
+                }
+            case .ready(let entities, let dashboards):
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 30)).foregroundStyle(.green)
+                    .frame(width: 38, height: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Connected").font(Typo.cardTitle)
+                    Text("\(entities) entities · \(dashboards) dashboards").font(Typo.caption).foregroundStyle(.secondary)
+                }
+            case .failed(let message):
+                Image(systemName: "wifi.exclamationmark").font(.system(size: 24)).foregroundStyle(.orange)
+                    .frame(width: 38, height: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Signed in").font(Typo.cardTitle)
+                    Text(message).font(Typo.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .onboardingCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func signIn() async {
+        error = nil
+        signingIn = true; defer { signingIn = false }
+        do {
+            let c = try ServerAddress.validate(local: local, remote: remote, auth: .longLived(""))
+            if let signedIn = try await LoginFlow.run(c, webAuth: webAuth) { onSignedIn(signedIn) }
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    /// With a remote address the token is only checked over https.
+    private func test() async {
+        error = nil
+        testing = true; defer { testing = false }
+        let tok = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let c: Credentials
+        do { c = try ServerAddress.validate(local: local, remote: remote, auth: .longLived(tok)) }
+        catch { self.error = error.localizedDescription; return }
+        do {
+            try await Self.probe(c.remoteURL ?? c.localURL!, token: tok, timeout: c.remoteURL == nil ? 5 : 10)
+        } catch {
+            self.error = error.localizedDescription
+            return
+        }
+        c.save()
+        onSignedIn(c)
+    }
+
+    /// GET /api/ with the token: 200 if it is valid.
+    private static func probe(_ base: URL, token: String, timeout: TimeInterval) async throws {
+        var req = URLRequest(url: base.appendingPathComponent("api/"))
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.timeoutInterval = timeout
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        guard let http = resp as? HTTPURLResponse else { throw HAError.notConnected }
+        guard http.statusCode == 200 else { throw HAError.authFailed("HTTP \(http.statusCode)") }
+    }
+}

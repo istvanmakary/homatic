@@ -107,8 +107,8 @@ struct QualityBadge: View {
     }
 }
 
-/// Provider name ("Lilla Spotify") next to search results.
-/// Gives way first when the row is short of room ("Könyvtár · Isti Ti…") – account names can be long.
+/// Provider name ("Anna Spotify") next to search results.
+/// Gives way first when the row is short of room ("Könyvtár · Bence Ti…") – account names can be long.
 struct SourceLabel: View {
     let text: String
 

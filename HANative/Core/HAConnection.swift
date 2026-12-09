@@ -8,6 +8,14 @@ import Observation
 @MainActor
 final class HAConnection {
     enum Status: Equatable { case disconnected, connecting, connected, failed(String) }
+    /// Connected, but not usable / settled yet: checking a socket that may have died in the background,
+    /// or still loading states, dashboards and registries after a (re)connect.
+    enum Busy: Equatable { case verifying, syncing }
+    struct LogEntry: Identifiable {
+        let id: Int
+        let date: Date
+        let text: String
+    }
     typealias Route = HARoute
 
     private(set) var status: Status = .disconnected
@@ -17,6 +25,9 @@ final class HAConnection {
     private(set) var baseURL: URL?
     /// The refresh token was revoked: stopped until the user signs in again.
     private(set) var needsLogin = false
+    private(set) var busy: Busy?
+    /// The last events of the connection (route picks, token, auth, drops, timeouts) for Server settings – hosts only.
+    private(set) var log: [LogEntry] = []
 
     /// Called after every (re)connect so the store can resubscribe.
     @ObservationIgnored var onConnected: (() async -> Void)?
@@ -36,6 +47,9 @@ final class HAConnection {
     /// Local failed recently (e.g. HA restarting, or the Wi-Fi name was right but the server isn't there) → use remote for a while.
     @ObservationIgnored private var localFailedAt: Date?
     @ObservationIgnored private var lastPong = Date.distantPast
+    /// Any message: a socket that is still delivering is alive, even if the pong is queued behind a big answer.
+    @ObservationIgnored private var lastReceived = Date.distantPast
+    @ObservationIgnored private var logID = 0
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
     @ObservationIgnored private var pathSignature: String?
     @ObservationIgnored private var auth: HAAuth
@@ -67,6 +81,7 @@ final class HAConnection {
         task = nil
         failAll(HAError.notConnected)
         status = .disconnected
+        busy = nil
         tokenKeeper?.cancel(); tokenKeeper = nil
         pathMonitor?.cancel(); pathMonitor = nil; pathSignature = nil
     }
@@ -102,12 +117,30 @@ final class HAConnection {
         guard !needsLogin else { return }
         guard !stopped else { start(); return }
         Task {
-            guard status == .connected else { if task == nil || status != .connecting { reconnectNow() }; return }
-            if await pickRoute()?.1 != route { reconnectNow(); return }
+            guard status == .connected, let t = task else {
+                note("foreground: \(status == .connecting ? "connecting" : "not connected")")
+                if task == nil || status != .connecting { reconnectNow() }
+                return
+            }
+            // Until the pong: shown as connecting, and user actions wait instead of going into a dead socket.
+            busy = .verifying
             let sent = Date()
             sendRaw(withID(["type": "ping"]).1)
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            if lastPong < sent, status == .connected { reconnectNow() }
+            let wanted = await pickRoute()?.1
+            guard task === t else { return }
+            if wanted != route { note("foreground: route \(wanted.map { "\($0)" } ?? "none") wanted"); reconnectNow(); return }
+            let window: TimeInterval = route == .remote ? 4 : 2
+            while lastPong < sent, Date().timeIntervalSince(sent) < window {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            guard task === t, status == .connected else { return }
+            if busy == .verifying { busy = nil }
+            if lastPong < sent {
+                note("foreground: no pong in \(Int(window)) s, reconnecting")
+                reconnectNow()
+            } else {
+                note("foreground: socket alive (pong \(Self.ms(since: sent)) ms)")
+            }
         }
     }
 
@@ -162,6 +195,7 @@ final class HAConnection {
         guard sig != pathSignature else { return }
         pathSignature = sig
         guard !first, !stopped, p.status == .satisfied else { return }
+        note("network: \(p.usesInterfaceType(.wifi) ? "Wi-Fi" : p.usesInterfaceType(.cellular) ? "cellular" : "other")")
         localFailedAt = nil
         Task {
             await reevaluateRoute()
@@ -190,17 +224,30 @@ final class HAConnection {
         task?.cancel(with: .goingAway, reason: nil); task = nil
         failAll(HAError.notConnected)
         status = .connecting
+        busy = nil
+        let picking = Date()
         guard let (url, r) = await pickRoute() else {
+            note("no route")
             status = .failed(HAError.notHome.localizedDescription)
             return
         }
         guard !stopped, task == nil else { return }
         route = r
         baseURL = url
+        note("connecting \(r) \(url.host() ?? "?") (route picked in \(Self.ms(since: picking)) ms)")
         let started = Date()
         // Only to the route just picked: https remote, or a local address that answered as HA.
         let auth = self.auth
-        let tokenTask = Task { try await auth.accessToken(base: url) }
+        let tokenTask = Task {
+            do {
+                let token = try await auth.accessToken(base: url)
+                self.note("token ready in \(Self.ms(since: started)) ms")
+                return token
+            } catch {
+                self.note("token failed after \(Self.ms(since: started)) ms: \(error.localizedDescription)")
+                throw error
+            }
+        }
         pendingToken = tokenTask
         var req = URLRequest(url: Credentials.websocketURL(url))
         req.timeoutInterval = r == .local ? 4 : 12
@@ -222,12 +269,15 @@ final class HAConnection {
             timeout.cancel()
             guard task === t else { return }
             status = .connected
+            busy = .syncing
             reconnectDelay = 1
-            #if DEBUG
-            print("HAConnection: connected via \(r) in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
-            #endif
+            note("connected via \(r) in \(Self.ms(since: started)) ms")
             keepTokenFresh()
             await onConnected?()
+            if task === t, busy == .syncing {
+                busy = nil
+                note("synced in \(Self.ms(since: started)) ms")
+            }
         } catch {
             timeout.cancel()
             guard task === t else { return }
@@ -240,6 +290,8 @@ final class HAConnection {
     private func signedOutByServer() {
         stopped = true
         needsLogin = true
+        busy = nil
+        note("refresh token revoked: sign-in needed")
         task?.cancel(with: .goingAway, reason: nil); task = nil
         failAll(HAError.notConnected)
         tokenKeeper?.cancel(); tokenKeeper = nil
@@ -269,6 +321,7 @@ final class HAConnection {
                 guard let self, self.task === t else { return }
                 switch result {
                 case .success(let msg):
+                    self.lastReceived = Date()
                     let data: Data?
                     switch msg {
                     case .string(let s): data = s.data(using: .utf8)
@@ -342,7 +395,9 @@ final class HAConnection {
         let wasRoute = route
         task?.cancel(); task = nil
         failAll(error)
+        busy = nil
         guard !stopped else { return }
+        note("dropped (\(wasRoute.map { "\($0)" } ?? "?")): \(error.localizedDescription)")
         status = .failed(error.localizedDescription)
         // Local didn't work: go remote immediately instead of backing off.
         if wasRoute == .local, credentials.remoteURL != nil {
@@ -352,6 +407,7 @@ final class HAConnection {
         }
         let delay = reconnectDelay
         reconnectDelay = min(reconnectDelay * 2, 30)
+        note("retry in \(delay) s")
         reconnectTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delay * 1_000_000_000)
             guard !Task.isCancelled, let self else { return }
@@ -359,6 +415,18 @@ final class HAConnection {
             await self.connect()
         }
     }
+
+    /// Adds a line to `log` (newest last, the last 60).
+    private func note(_ text: String) {
+        logID += 1
+        log.append(LogEntry(id: logID, date: Date(), text: text))
+        if log.count > 60 { log.removeFirst(log.count - 60) }
+        #if DEBUG
+        print("HAConnection: \(text)")
+        #endif
+    }
+
+    private static func ms(since d: Date) -> Int { Int(Date().timeIntervalSince(d) * 1000) }
 
     private func sendRaw(_ msg: JSON) {
         guard let t = task, let d = try? msg.data(), let s = String(data: d, encoding: .utf8) else { return }
@@ -384,7 +452,8 @@ final class HAConnection {
     }
 
     /// Sends a command and returns its `result`. With `timeout`: gives up after that many seconds (`HAError.timeout`)
-    /// and checks the socket – no answer means it is probably dead.
+    /// and checks the socket – no answer means it is probably dead. While data is still arriving (a resync on a slow
+    /// link, the answer queued behind it) it waits longer, up to 15 s.
     @discardableResult
     func command(_ msg: JSON, timeout: TimeInterval? = nil) async throws -> JSON {
         #if DEBUG
@@ -394,9 +463,15 @@ final class HAConnection {
         let (id, full) = withID(msg)
         let timer = timeout.map { secs in
             Task { [weak self] in
+                let sent = Date()
                 try? await Task.sleep(nanoseconds: UInt64(secs * 1_000_000_000))
+                while !Task.isCancelled, let self, self.task === t, self.pending[id] != nil,
+                      Date().timeIntervalSince(self.lastReceived) < 2, Date().timeIntervalSince(sent) < 15 {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                }
                 // Ids restart on every connect: only this socket's pending entry.
                 guard !Task.isCancelled, let self, self.task === t, let c = self.pending.removeValue(forKey: id) else { return }
+                self.note("\(msg["type"]?.string ?? "command") timed out after \(Self.ms(since: sent)) ms")
                 c.resume(throwing: HAError.timeout)
                 self.checkAlive(t)
             }
@@ -408,14 +483,19 @@ final class HAConnection {
         }
     }
 
-    /// A command went unanswered: ping, and reconnect unless a pong comes back within 1.5 s
+    /// A command went unanswered: ping, and reconnect unless anything comes back within 2 s (local) / 4 s (remote)
     /// (a slow service, e.g. a long script, is no reason to drop a live socket).
     private func checkAlive(_ t: URLSessionWebSocketTask) {
         let sent = Date()
+        let window: TimeInterval = route == .remote ? 4 : 2
         sendRaw(withID(["type": "ping"]).1)
         Task {
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            if task === t, lastPong < sent { reconnectNow() }
+            while task === t, lastReceived < sent, Date().timeIntervalSince(sent) < window {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            guard task === t, lastReceived < sent else { return }
+            note("silent for \(Int(window)) s after a timeout, reconnecting")
+            reconnectNow()
         }
     }
 
@@ -454,8 +534,9 @@ final class HAConnection {
         do { try await command(.object(msg)) } catch { print("call_service \(domain).\(service) failed: \(error)") }
     }
 
-    /// A user action's service call: waits up to 5 s for a connection (reconnect, local ↔ remote switch), then sends it
-    /// **once**. Throws `.notConnected`, `.timeout` (6 s local / 10 s remote) or the server's error – never resends,
+    /// A user action's service call: waits up to 5 s (local) / 10 s (remote) for a connection (reconnect, local ↔ remote
+    /// switch, or checking the socket after the app was in the background), then sends it **once**. Throws `.notConnected`,
+    /// `.timeout` (6 s local / 10 s remote, longer while data is still arriving) or the server's error – never resends,
     /// since after a timeout it may already have run (a toggle would flip back, a script run twice).
     func performService(_ domain: String, _ service: String, entityID: String? = nil, data: [String: JSON] = [:]) async throws {
         var msg: [String: JSON] = ["type": "call_service", "domain": .string(domain), "service": .string(service),
@@ -464,15 +545,18 @@ final class HAConnection {
         #if DEBUG
         if mock != nil { try await command(.object(msg)); return }
         #endif
-        if status != .connected {
+        if status != .connected || busy == .verifying {
             guard !stopped else { throw HAError.notConnected }
             // Waiting out a reconnect backoff: try right away instead.
-            if status != .connecting { reconnectNow() }
-            let deadline = Date().addingTimeInterval(5)
-            while status != .connected, Date() < deadline {
+            if status != .connected, status != .connecting { reconnectNow() }
+            let deadline = Date().addingTimeInterval(route == .local ? 5 : 10)
+            while status != .connected || busy == .verifying, Date() < deadline {
                 try await Task.sleep(nanoseconds: 100_000_000)
             }
-            guard status == .connected else { throw HAError.notConnected }
+            guard status == .connected else {
+                note("\(domain).\(service): no connection in time")
+                throw HAError.notConnected
+            }
         }
         try await command(.object(msg), timeout: route == .remote ? 10 : 6)
     }

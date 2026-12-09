@@ -66,6 +66,15 @@ import UserNotifications
         #expect(PushRegistration.deviceName(user: " ", model: "iPhone") == "iPhone Homatic")
     }
 
+    /// The registration survives deleting the app (Keychain); without the iOS permission it is not "on".
+    @Test func onNeedsRegistrationAndPermission() {
+        #expect(PushManager.isOn(registered: true, permission: .authorized))
+        #expect(PushManager.isOn(registered: true, permission: .provisional))
+        #expect(!PushManager.isOn(registered: true, permission: .notDetermined))
+        #expect(!PushManager.isOn(registered: true, permission: .denied))
+        #expect(!PushManager.isOn(registered: false, permission: .authorized))
+    }
+
     @Test func pushTokenCarriesEnvironment() {
         #expect(PushRegistration.token(Data([0x0a, 0xff])) == "sandbox:0aff")
     }

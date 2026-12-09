@@ -20,8 +20,12 @@ struct Story: Identifiable {
         case siri(SiriStory)
         /// The Profile tab or one of its pages on the mock store (`config` unused).
         case profile(ProfileStory)
+        /// An onboarding page, full screen (`config` unused).
+        case onboarding(OnboardingStory)
         /// The loading screen (`LoadingView`, gradient stopped), `height` tall (`config` unused).
         case loading(height: CGFloat)
+        /// The app-wide connection capsule (`ConnectionPill`) over a strip of background (`config` unused).
+        case connection(ConnectionPill.Kind)
         /// A widget / Live Activity view (`Shared/WidgetViews/`) in its system size, on the variant's states (`config` unused).
         case widget(WidgetStory)
     }
@@ -65,7 +69,7 @@ struct Story: Identifiable {
         case .music:
             m = MockBackend(states: v.states, registry: MusicMock.registry)
             m.musicAssistant = MusicMock.api
-        case .siri, .profile, .loading:
+        case .siri, .profile, .loading, .onboarding, .connection:
             m = MockBackend()
         }
         m.serviceBehavior = serviceBehavior

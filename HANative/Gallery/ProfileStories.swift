@@ -1,10 +1,13 @@
 #if DEBUG
 import SwiftUI
+import UserNotifications
 
 /// The Profile tab or one of its pages as a catalog case. Appearance / language read the app's own settings.
 struct ProfileStory {
     enum Screen {
         case main, appearance, language, server, notifications
+        /// Kept in the Keychain from before a reinstall, iOS not asked yet: not "on".
+        case notificationsWithoutPermission
     }
 
     let screen: Screen
@@ -21,8 +24,15 @@ struct ProfileStory {
               kind: .profile(ProfileStory(screen: .server))),
         Story(group: "Profil", title: "Értesítések", config: [:], variants: [Story.Variant(name: "alap", states: [:])],
               kind: .profile(ProfileStory(screen: .notifications, height: 400))),
+        Story(group: "Profil", title: "Értesítések – újratelepítés után", config: [:],
+              variants: [Story.Variant(name: "alap", states: [:])],
+              kind: .profile(ProfileStory(screen: .notificationsWithoutPermission, height: 400))),
         Story(group: "Betöltés", title: "Betöltés", config: [:], variants: [Story.Variant(name: "alap", states: [:])],
               kind: .loading(height: 500)),
+        Story(group: "Kapcsolat", title: "Kapcsolódás", config: [:], variants: [Story.Variant(name: "alap", states: [:])],
+              kind: .connection(.connecting)),
+        Story(group: "Kapcsolat", title: "Nincs kapcsolat", config: [:], variants: [Story.Variant(name: "alap", states: [:])],
+              kind: .connection(.offline)),
     ]
 
     static let others = [
@@ -45,6 +55,11 @@ struct ProfileStoryScreen: View {
             case .language: LanguageSettingsView()
             case .server: ServerSettingsView()
             case .notifications: NotificationSettingsView()
+            case .notificationsWithoutPermission:
+                NotificationSettingsView(preset: .init(
+                    registration: PushRegistration(webhookID: "x", pushToken: "sandbox:00",
+                                                   service: "mobile_app_istis_iphone_homatic"),
+                    permission: .notDetermined))
             }
         }
     }

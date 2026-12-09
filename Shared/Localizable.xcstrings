@@ -4,6 +4,16 @@
     "" : {
       "shouldTranslate" : false
     },
+    "%lld entities · %lld dashboards" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld entitás · %2$lld dashboard"
+          }
+        }
+      }
+    },
     "%lld h" : {
       "localizations" : {
         "hu" : {
@@ -54,6 +64,176 @@
         }
       }
     },
+    "A native Home Assistant app." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy Home Assistant native alkalmazás."
+          }
+        }
+      }
+    },
+    "A tap opens the right entity" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy koppintás megnyitja a megfelelő entitást"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hozzáadás"
+          }
+        }
+      }
+    },
+    "Alerts from automations" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riasztások az automatizmusokból"
+          }
+        }
+      }
+    },
+    "Allow location access" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helyhozzáférés engedélyezése"
+          }
+        }
+      }
+    },
+    "Answer without opening the app" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válaszolj az app megnyitása nélkül"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vissza"
+          }
+        }
+      }
+    },
+    "Buttons in the notification" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gombok az értesítésben"
+          }
+        }
+      }
+    },
+    "By its Wi-Fi name" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Wi-Fi neve alapján"
+          }
+        }
+      }
+    },
+    "Checking…" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ellenőrzés…"
+          }
+        }
+      }
+    },
+    "Compatibility: %lld / %lld cards (%lld%%)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompatibilitás: %1$lld / %2$lld kártya (%3$lld%%)"
+          }
+        }
+      }
+    },
+    "Connect your server" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolódj a szerveredhez"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tovább"
+          }
+        }
+      }
+    },
+    "Control your home" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthonod vezérlése"
+          }
+        }
+      }
+    },
+    "Current network" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelenlegi hálózat"
+          }
+        }
+      }
+    },
+    "Custom dashboards" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyedi dashboardok"
+          }
+        }
+      }
+    },
+    "Dashboards" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dashboardok"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "hu" : {
@@ -74,12 +254,52 @@
         }
       }
     },
+    "Drag to reorder. The first 4 go to the tab bar." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Húzással rendezd. Az első 4 az alsó sávba kerül."
+          }
+        }
+      }
+    },
     "Drop here to ungroup" : {
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Húzd ide a leválasztáshoz"
+          }
+        }
+      }
+    },
+    "Enable push notifications" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push értesítések engedélyezése"
+          }
+        }
+      }
+    },
+    "Enabled" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekapcsolva"
+          }
+        }
+      }
+    },
+    "Fast, direct connection to your server" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gyors, közvetlen kapcsolat a szerverrel"
           }
         }
       }
@@ -114,6 +334,16 @@
         }
       }
     },
+    "Get started in a few simple steps" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kezdj hozzá pár egyszerű lépéssel"
+          }
+        }
+      }
+    },
     "Grouping" : {
       "localizations" : {
         "hu" : {
@@ -134,12 +364,92 @@
         }
       }
     },
+    "Homatic picks the fastest connection by itself." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Homatic magától a leggyorsabb kapcsolatot választja."
+          }
+        }
+      }
+    },
+    "Home network" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthoni hálózat"
+          }
+        }
+      }
+    },
     "In progress" : {
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folyamatban"
+          }
+        }
+      }
+    },
+    "iOS only reveals the Wi-Fi name with it" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az iOS csak így adja ki a Wi-Fi nevét"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Később"
+          }
+        }
+      }
+    },
+    "Leaks, doors, alarms – the moment they happen" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beázás, ajtó, riasztó – azonnal"
+          }
+        }
+      }
+    },
+    "Loading your home…" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthonod betöltése…"
+          }
+        }
+      }
+    },
+    "Local at home" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthon helyi kapcsolat"
+          }
+        }
+      }
+    },
+    "Location access is off for Homatic." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A helyhozzáférés ki van kapcsolva a Homaticnál."
           }
         }
       }
@@ -154,6 +464,16 @@
         }
       }
     },
+    "Music Assistant found" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music Assistant megtalálva"
+          }
+        }
+      }
+    },
     "Music settings" : {
       "localizations" : {
         "hu" : {
@@ -164,12 +484,132 @@
         }
       }
     },
+    "Nabu Casa or your own domain, away from home" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nabu Casa vagy saját domain, otthonon kívül"
+          }
+        }
+      }
+    },
+    "Native screen" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Natív képernyő"
+          }
+        }
+      }
+    },
+    "No cards" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs kártya"
+          }
+        }
+      }
+    },
     "No speakers that can be grouped" : {
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nincs csoportosítható hangszóró"
+          }
+        }
+      }
+    },
+    "Not on Wi-Fi right now" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most nem vagy Wi-Fin"
+          }
+        }
+      }
+    },
+    "Not supported: %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem támogatott: %@"
+          }
+        }
+      }
+    },
+    "now" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "most"
+          }
+        }
+      }
+    },
+    "On your home network" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az otthoni hálózaton"
+          }
+        }
+      }
+    },
+    "Open in Settings" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megnyitás a Beállításokban"
+          }
+        }
+      }
+    },
+    "Other network" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Másik hálózat"
+          }
+        }
+      }
+    },
+    "Over your remote address, securely" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A távoli címen, biztonságosan"
+          }
+        }
+      }
+    },
+    "Playback" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejátszás"
+          }
+        }
+      }
+    },
+    "Players found" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felismert lejátszók"
           }
         }
       }
@@ -254,12 +694,72 @@
         }
       }
     },
+    "Recognises your home network" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthoni hálózat felismerése"
+          }
+        }
+      }
+    },
+    "Remote address (optional)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Távoli cím (opcionális)"
+          }
+        }
+      }
+    },
+    "Remote elsewhere" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máshol távoli kapcsolat"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keresés"
+          }
+        }
+      }
+    },
     "Show speakers" : {
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hangszórók mutatása"
+          }
+        }
+      }
+    },
+    "Signed in" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bejelentkezve"
+          }
+        }
+      }
+    },
+    "Smart notifications" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okos értesítések"
           }
         }
       }
@@ -274,12 +774,52 @@
         }
       }
     },
+    "Step %lld of %lld: %@" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. lépés / %2$lld: %3$@"
+          }
+        }
+      }
+    },
+    "Straight to the device" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyenesen az eszközhöz"
+          }
+        }
+      }
+    },
+    "Tab bar (%lld dashboards)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alsó sáv (%lld dashboard)"
+          }
+        }
+      }
+    },
     "The home page and the library show these. Search always covers every source." : {
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "A főoldalon és a könyvtárban ezek látszanak. A keresés mindig minden forrásban keres."
+          }
+        }
+      }
+    },
+    "The leak sensor detected water." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szivárgásérzékelő vizet jelzett."
           }
         }
       }
@@ -300,6 +840,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hangerő"
+          }
+        }
+      }
+    },
+    "Water leak in the boiler room!" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beázás a kazánházban!"
+          }
+        }
+      }
+    },
+    "Welcome to Homatic!" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üdvözöl a Homatic!"
+          }
+        }
+      }
+    },
+    "Wi-Fi" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi"
+          }
+        }
+      }
+    },
+    "You sign in on your Home Assistant's own page; your password never reaches the app." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A belépés a Home Assistant saját oldalán történik, a jelszavad nem kerül az appba."
+          }
+        }
+      }
+    },
+    "Your automations reach you even when the app is closed." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az automatizmusaid akkor is elérnek, ha az app be van zárva."
+          }
+        }
+      }
+    },
+    "Your dashboards" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dashboardjaid"
+          }
+        }
+      }
+    },
+    "Your home Wi-Fi" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otthoni Wi-Fi hálózatod"
+          }
+        }
+      }
+    },
+    "Your speakers play natively from Homatic." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A hangszóróid natívan szólnak a Homaticból."
           }
         }
       }
@@ -4370,6 +4990,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kapcsolat"
+          }
+        }
+      }
+    },
+    "Connection log" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolati napló"
           }
         }
       }

@@ -6,8 +6,12 @@ No external dependencies. iOS 18+, Xcode 27.
 ## Running
 - **Your own phone:** open `HANative.xcodeproj`, Signing & Capabilities → Team: your own Apple ID (a free one works too,
   but then it has to be reinstalled every 7 days), then pick the iPhone and Run.
-- On first launch: local address, optionally a Nabu Casa address, then **Sign in** on HA's own login page (password + MFA, OAuth;
-  on the remote address if there is one, otherwise on the local one). The refresh token stays in the Keychain, the 30-minute access
+- On first launch (and after sign-out) an **onboarding** runs (`Views/Onboarding/`): welcome → server (local address,
+  optionally a Nabu Casa address, then **Sign in** on HA's own login page – password + MFA, OAuth; on the remote address if
+  there is one, otherwise on the local one) → home Wi-Fi (location access, current SSID) → push notifications → Music (only
+  with Music Assistant) → dashboard order with per-dashboard card compatibility (`Lovelace/DashboardCompatibility.swift`).
+  Wi-Fi, push and dashboards can be skipped. The store starts right after sign-in and is handed to the app, so nothing
+  loads twice. UserDefaults `onboarding_done`; installs signed in before the onboarding existed skip it (one-time migration). The refresh token stays in the Keychain, the 30-minute access
   token only in memory (`Core/HAAuth.swift`; in the foreground it is refreshed 5 minutes before expiry, a revoked token brings up the
   re-login screen). The `client_id` is `https://auth.homatic.app/` – a Cloudflare Worker, source: `../auth-page/` (`npx wrangler deploy`).
   Under "Enter token" a **long-lived token** (HA → Profile → Security) can still be entered; older installs keep using it.
@@ -64,7 +68,7 @@ No external dependencies. iOS 18+, Xcode 27.
     the ones already on the home page), categories with a paged list (sorting, favourites only, filter) – `music_assistant.get_library`.
   - **Music settings** (gear at the top right, `Views/Music/MusicSettings.swift`):
     - Volume: every speaker (without MA group players) with one slider.
-    - Sources: MA's `providers` music instances with their MA names ("Lilla Spotify"), with a switch. Stored per phone
+    - Sources: MA's `providers` music instances with their MA names ("Anna Spotify"), with a switch. Stored per phone
       (UserDefaults `music_hidden_sources`, the switched-off ones). The home page and the library show only the enabled ones (MA
       filters: `library_items` `provider` list, `recommendations/items` `providers`; streaming recommendations per provider); search
       always searches everything. If a library item is in both a disabled and an enabled source, it plays from the enabled one
@@ -107,7 +111,7 @@ Every card × state can be browsed without a server, with deterministic data, pl
   recorded, `render_template` from a map or by simple `states()` / `state_attr()` / `is_state()` substitution, otherwise the
   raw template). `call_service` is logged and sends back a simple state change (toggle, brightness, lock, cover, volume…),
   so the cards' controls "work" in the catalog too.
-- **Music cases** (`Gallery/MusicStories.swift`): home page (one speaker / a group, Lilla Spotify only), search with account names,
+- **Music cases** (`Gallery/MusicStories.swift`): home page (one speaker / a group, Anna Spotify only), search with account names,
   settings (single / 2 / 4-speaker group), Now Playing (1 / 2 / 4 speakers, expanded volumes) – with mock speakers and the
   MA API (`MockBackend.musicAssistant`; `join` / `unjoin` rearrange the groups in the mock too).
 - **Cases** (`Gallery/Stories.swift`): per card type, with state variants (on / off / unavailable / unknown, long name,

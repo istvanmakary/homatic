@@ -4,7 +4,7 @@ import SwiftUI
 /// Hand-written catalog cases: every `CardView` branch at least once, plus the states that tend to break.
 @MainActor
 enum Stories {
-    static let all: [Story] = handWritten + MusicMock.stories + SiriMock.stories + ProfileStory.stories + WidgetStory.stories
+    static let all: [Story] = handWritten + MusicMock.stories + SiriMock.stories + ProfileStory.stories + OnboardingStory.stories + WidgetStory.stories
         + RealDashboards.stories
 
     static var groups: [String] {

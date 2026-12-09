@@ -77,9 +77,9 @@ enum MusicMock {
     // MARK: Music Assistant API
 
     static let providers: [JSON] = [
-        ["instance_id": "spotify--isti", "domain": "spotify", "name": "Isti Spotify", "type": "music"],
-        ["instance_id": "spotify--lilla", "domain": "spotify", "name": "Lilla Spotify", "type": "music"],
-        ["instance_id": "tidal--isti", "domain": "tidal", "name": "Isti Tidal", "type": "music"],
+        ["instance_id": "spotify--bence", "domain": "spotify", "name": "Bence Spotify", "type": "music"],
+        ["instance_id": "spotify--anna", "domain": "spotify", "name": "Anna Spotify", "type": "music"],
+        ["instance_id": "tidal--bence", "domain": "tidal", "name": "Bence Tidal", "type": "music"],
         ["instance_id": "sonos", "domain": "sonos", "name": "Sonos", "type": "player"],
     ]
 
@@ -122,29 +122,29 @@ enum MusicMock {
     }
 
     static let albums: [JSON] = [
-        item("album", "ram", "Random Access Memories", artist: "Daft Punk", favorite: true, in: ["tidal--isti", "spotify--isti"]),
-        item("album", "rumours", "Rumours", artist: "Fleetwood Mac", favorite: true, in: ["spotify--lilla", "spotify--isti"]),
-        item("album", "folklore", "folklore", artist: "Taylor Swift", favorite: true, in: ["spotify--lilla"]),
-        item("album", "kob", "Kind of Blue", artist: "Miles Davis", favorite: true, in: ["tidal--isti"]),
-        item("album", "abbey", "Abbey Road", artist: "The Beatles", in: ["spotify--lilla"]),
+        item("album", "ram", "Random Access Memories", artist: "Daft Punk", favorite: true, in: ["tidal--bence", "spotify--bence"]),
+        item("album", "rumours", "Rumours", artist: "Fleetwood Mac", favorite: true, in: ["spotify--anna", "spotify--bence"]),
+        item("album", "folklore", "folklore", artist: "Taylor Swift", favorite: true, in: ["spotify--anna"]),
+        item("album", "kob", "Kind of Blue", artist: "Miles Davis", favorite: true, in: ["tidal--bence"]),
+        item("album", "abbey", "Abbey Road", artist: "The Beatles", in: ["spotify--anna"]),
     ]
 
     static let playlists: [JSON] = [
-        item("playlist", "liked-isti", "Liked Songs Isti", owner: "Isti", favorite: true, in: ["spotify--isti"]),
-        item("playlist", "liked-lilla", "Liked Songs Lilla", owner: "Lilla", favorite: true, in: ["spotify--lilla"]),
-        item("playlist", "esti", "Esti chill", owner: "Isti", favorite: true, in: ["tidal--isti"]),
+        item("playlist", "liked-bence", "Liked Songs Bence", owner: "Bence", favorite: true, in: ["spotify--bence"]),
+        item("playlist", "liked-anna", "Liked Songs Anna", owner: "Anna", favorite: true, in: ["spotify--anna"]),
+        item("playlist", "esti", "Esti chill", owner: "Bence", favorite: true, in: ["tidal--bence"]),
     ]
 
     static let artists: [JSON] = [
-        item("artist", "daft", "Daft Punk", favorite: true, in: ["tidal--isti", "spotify--isti"]),
-        item("artist", "taylor", "Taylor Swift", favorite: true, in: ["spotify--lilla"]),
+        item("artist", "daft", "Daft Punk", favorite: true, in: ["tidal--bence", "spotify--bence"]),
+        item("artist", "taylor", "Taylor Swift", favorite: true, in: ["spotify--anna"]),
     ]
 
     static let tracks: [JSON] = [
-        item("track", "lucky", "Get Lucky", artist: "Daft Punk", album: "Random Access Memories", in: ["tidal--isti", "spotify--isti"]),
-        item("track", "dreams", "Dreams", artist: "Fleetwood Mac", album: "Rumours", in: ["spotify--lilla"]),
-        item("track", "cardigan", "cardigan", artist: "Taylor Swift", album: "folklore", in: ["spotify--lilla"]),
-        item("track", "sowhat", "So What", artist: "Miles Davis", album: "Kind of Blue", in: ["tidal--isti"]),
+        item("track", "lucky", "Get Lucky", artist: "Daft Punk", album: "Random Access Memories", in: ["tidal--bence", "spotify--bence"]),
+        item("track", "dreams", "Dreams", artist: "Fleetwood Mac", album: "Rumours", in: ["spotify--anna"]),
+        item("track", "cardigan", "cardigan", artist: "Taylor Swift", album: "folklore", in: ["spotify--anna"]),
+        item("track", "sowhat", "So What", artist: "Miles Davis", album: "Kind of Blue", in: ["tidal--bence"]),
     ]
 
     static var api: MockBackend.MusicAssistantMock {
@@ -153,22 +153,22 @@ enum MusicMock {
         ma.players = players
         ma.entityPlayerIDs = Dictionary(uniqueKeysWithValues: (speakers.map { ($0.entity, $0.player) }) + [(hifi.entity, hifi.player)])
         ma.library = ["albums": albums, "playlists": playlists, "artists": artists, "tracks": tracks]
-        ma.recommendations = [["provider": "tidal--isti", "name": "Custom mixes", "media_type": "folder"],
+        ma.recommendations = [["provider": "tidal--bence", "name": "Custom mixes", "media_type": "folder"],
                               ["provider": "recommendations", "name": "Random albums", "media_type": "folder"]]
         ma.browse = [
-            "tidal--isti://recommendations": [["uri": "tidal--isti://folder/mixes", "media_type": "folder", "name": "Custom mixes",
-                                               "path": "tidal--isti://recommendations/mixes"]],
-            "tidal--isti://recommendations/mixes": [providerItem("playlist", "tidal--isti", "mix1", "My Mix 1"),
-                                                    providerItem("playlist", "tidal--isti", "mix2", "My Daily Discovery")],
+            "tidal--bence://recommendations": [["uri": "tidal--bence://folder/mixes", "media_type": "folder", "name": "Custom mixes",
+                                               "path": "tidal--bence://recommendations/mixes"]],
+            "tidal--bence://recommendations/mixes": [providerItem("playlist", "tidal--bence", "mix1", "My Mix 1"),
+                                                    providerItem("playlist", "tidal--bence", "mix2", "My Daily Discovery")],
             "recommendations://random_albums": [albums[4], albums[3], albums[1]],
             "recommendations://most_played_tracks": tracks,
         ]
         ma.search = [
             "artists": [artists[0]],
-            "albums": [providerItem("album", "tidal--isti", "disc", "Discovery", artist: "Daft Punk"),
-                       providerItem("album", "spotify--lilla", "disc", "Discovery", artist: "Daft Punk"), albums[0]],
-            "tracks": [providerItem("track", "spotify--lilla", "otmt", "One More Time", artist: "Daft Punk"),
-                       providerItem("track", "tidal--isti", "otmt", "One More Time", artist: "Daft Punk"), tracks[0]],
+            "albums": [providerItem("album", "tidal--bence", "disc", "Discovery", artist: "Daft Punk"),
+                       providerItem("album", "spotify--anna", "disc", "Discovery", artist: "Daft Punk"), albums[0]],
+            "tracks": [providerItem("track", "spotify--anna", "otmt", "One More Time", artist: "Daft Punk"),
+                       providerItem("track", "tidal--bence", "otmt", "One More Time", artist: "Daft Punk"), tracks[0]],
             "playlists": [], "radio": [],
         ]
         return ma
@@ -183,18 +183,18 @@ enum MusicMock {
         Story(group: "Zene", title: "Főoldal", config: [:],
               variants: [.init(name: "egy hangszóró", states: states()), .init(name: "csoport", states: states(groups: pair))],
               kind: .music(MusicStory(screen: .home(), height: 2300))),
-        Story(group: "Zene", title: "Főoldal – csak Lilla Spotify", config: [:],
+        Story(group: "Zene", title: "Főoldal – csak Anna Spotify", config: [:],
               variants: [.init(name: "alap", states: states())],
-              kind: .music(MusicStory(screen: .home(), hidden: ["spotify--isti", "tidal--isti"], height: 1700))),
+              kind: .music(MusicStory(screen: .home(), hidden: ["spotify--bence", "tidal--bence"], height: 1700))),
         Story(group: "Zene", title: "Keresés – fióknevek", config: [:],
               variants: [.init(name: "alap", states: states())],
               kind: .music(MusicStory(screen: .home(query: "Daft Punk")))),
         Story(group: "Zene", title: "Beállítások", config: [:],
               variants: [.init(name: "külön", states: states()), .init(name: "csoport", states: states(groups: pair))],
-              kind: .music(MusicStory(screen: .settings, hidden: ["tidal--isti"], height: 844))),
+              kind: .music(MusicStory(screen: .settings, hidden: ["tidal--bence"], height: 844))),
         Story(group: "Zene", title: "Beállítások – források", config: [:],
               variants: [.init(name: "alap", states: states())],
-              kind: .music(MusicStory(screen: .sources, hidden: ["tidal--isti"]))),
+              kind: .music(MusicStory(screen: .sources, hidden: ["tidal--bence"]))),
         Story(group: "Zene", title: "Beállítások – csoportosítás", config: [:],
               variants: [.init(name: "külön", states: states()), .init(name: "két hangszóró", states: states(groups: pair)),
                          .init(name: "négy hangszóró", states: states(groups: four))],

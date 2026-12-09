@@ -23,6 +23,8 @@ final class LocationAccess: NSObject, CLLocationManagerDelegate {
     }
 
     var granted: Bool { [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) }
+    /// Refused (or restricted): only iOS Settings can turn it on.
+    var denied: Bool { [.denied, .restricted].contains(manager.authorizationStatus) }
 
     /// Asks once (when-in-use); returns whether access is granted.
     func request() async -> Bool {
