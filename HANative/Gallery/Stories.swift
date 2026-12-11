@@ -244,6 +244,10 @@ enum Stories {
                          ("nem elérhető", ["weather.otthon": st("unavailable", ["friendly_name": "Otthon"])])]),
         Story("Kártyák", "Picture entity", ["type": "picture-entity", "entity": "camera.bejarat"],
               states: ["camera.bejarat": camera]),
+        // Offline the live stream can't run: the still stands in (same as before the first frame on a real server).
+        Story("Kártyák", "Picture entity – élő kamera", ["type": "picture-entity", "entity": "camera.bejarat", "camera_view": "live"],
+              variants: [("élő", ["camera.bejarat": camera]),
+                         ("nem elérhető", ["camera.bejarat": st("unavailable", ["friendly_name": "Bejárat kamera"])])]),
         Story("Kártyák", "Media (mini-media-player)", ["type": "custom:mini-media-player", "entity": "media_player.nappali"],
               variants: [("szól", ["media_player.nappali": media("playing")]),
                          ("ki", ["media_player.nappali": st("off", ["friendly_name": "Nappali hangszóró"])])]),

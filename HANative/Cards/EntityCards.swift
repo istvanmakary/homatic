@@ -456,11 +456,14 @@ struct PictureEntityCard: View {
     let config: JSON
     @Environment(HAStore.self) private var store
     @State private var tick = 0
+    /// `camera_view: live` is showing frames – the still underneath stops refreshing.
+    @State private var playing = false
 
     var body: some View {
         let id = config["entity"]?.string ?? config["camera_image"]?.string ?? ""
         let e = store.entity(id)
         let contain = config["fit_mode"]?.string == "contain"
+        let live = config["camera_view"]?.string == "live" && id.hasPrefix("camera.") && e.attributes["entity_picture"] != nil
         ZStack(alignment: .bottomLeading) {
             // The frame keeps the card's ratio; the image keeps its own and is cropped (cover) or letterboxed (contain).
             Rectangle().fill(.quaternary)
@@ -473,6 +476,7 @@ struct PictureEntityCard: View {
                             }
                         }
                     }
+                    if live { LiveCameraView(entityID: id, contain: contain, playing: $playing) }
                 }
                 .clipped()
             if config["show_name"]?.bool != false {
@@ -488,7 +492,7 @@ struct PictureEntityCard: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 10_000_000_000)
-                tick += 1
+                if !(live && playing) { tick += 1 }
             }
         }
     }
